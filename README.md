@@ -13,9 +13,9 @@ Dashboard interaktif Streamlit bertema klinik merah-putih untuk analisis faktor 
 ├── .streamlit/
 │   └── config.toml
 ├── data/
-│   ├── stroke_clean.xlsx              # dari Anggota 1 (wajib salah satu: xlsx atau csv)
-│   └── statistika_deskriptif.xlsx     # opsional (dari Anggota 1)
-├── artifacts/                         # opsional — ekstrak hasil Anggota 2 ke sini
+│   ├── stroke_clean.xlsx              
+│   └── statistika_deskriptif.xlsx     
+├── artifacts/                         
 │   ├── best_model_pipeline.joblib
 │   ├── model_metadata.json
 │   ├── cv_results.csv
