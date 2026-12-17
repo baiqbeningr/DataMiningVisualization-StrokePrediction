@@ -939,6 +939,13 @@ def load_trained_pipeline() -> Tuple[Optional[Any], Optional[str]]:
     if not model_path.exists():
         return None, f"Saved model artifact not found at `{model_path}`."
     try:
+        import sklearn.compose._column_transformer as _ct
+
+        if not hasattr(_ct, "_RemainderColsList"):
+            class _RemainderColsList(list):
+                pass
+            _ct._RemainderColsList = _RemainderColsList
+
         pipeline = joblib.load(model_path)
         return pipeline, None
     except Exception as exc:
@@ -946,7 +953,6 @@ def load_trained_pipeline() -> Tuple[Optional[Any], Optional[str]]:
             f"Unable to load `{model_path}`: {exc}. "
             "Check that `scikit-learn`, `imbalanced-learn`, and `xgboost` versions match the training environment."
         )
-
 
 # ==============================================================================
 # 4. METRIC, COLUMN-INSPECTION & SHAP COMPUTATION HELPERS
