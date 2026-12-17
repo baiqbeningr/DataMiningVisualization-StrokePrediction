@@ -276,30 +276,38 @@ def render_html(markup: str, target: Any = None) -> None:
 
 
 def attach_cursor_gradient_tracker() -> None:
+    """Smooth 60fps interpolated cursor glow using exponential lerp in requestAnimationFrame."""
     components.html(
         """
         <script>
         (function() {
-            const doc = window.parent.document;
+            const win = window.parent;
+            const doc = win.document;
             if (!doc || doc.body.dataset.cursorGradBound === "1") return;
             doc.body.dataset.cursorGradBound = "1";
-            doc.documentElement.style.setProperty("--mx", "50%");
-            doc.documentElement.style.setProperty("--my", "22%");
 
-            let rafId = null;
-            let lastX = "50%", lastY = "22%";
+            let targetX = win.innerWidth * 0.5 || 600;
+            let targetY = win.innerHeight * 0.25 || 220;
+            let curX = targetX;
+            let curY = targetY;
+
+            doc.documentElement.style.setProperty("--mx", curX.toFixed(1) + "px");
+            doc.documentElement.style.setProperty("--my", curY.toFixed(1) + "px");
 
             doc.addEventListener("pointermove", function(e) {
-                lastX = e.clientX + "px";
-                lastY = e.clientY + "px";
-                if (!rafId) {
-                    rafId = window.requestAnimationFrame(function() {
-                        doc.documentElement.style.setProperty("--mx", lastX);
-                        doc.documentElement.style.setProperty("--my", lastY);
-                        rafId = null;
-                    });
-                }
+                targetX = e.clientX;
+                targetY = e.clientY;
             }, { passive: true });
+
+            function step() {
+                const ease = 0.085;
+                curX += (targetX - curX) * ease;
+                curY += (targetY - curY) * ease;
+                doc.documentElement.style.setProperty("--mx", curX.toFixed(1) + "px");
+                doc.documentElement.style.setProperty("--my", curY.toFixed(1) + "px");
+                win.requestAnimationFrame(step);
+            }
+            win.requestAnimationFrame(step);
         })();
         </script>
         """,
@@ -332,7 +340,7 @@ def inject_global_styles() -> None:
     .stApp {{
         background-color: {CANVAS_BG};
         background-image:
-            radial-gradient(circle 460px at var(--mx, 50%) var(--my, 22%), rgba(170, 19, 19, 0.14), rgba(224, 160, 160, 0.16) 42%, transparent 72%),
+            radial-gradient(680px circle at var(--mx, 50%) var(--my, 22%), rgba(170, 19, 19, 0.085) 0%, rgba(224, 160, 160, 0.09) 38%, rgba(248, 249, 251, 0) 75%),
             radial-gradient(circle at 8% 14%, rgba(255, 169, 169, 0.18) 0%, transparent 34%),
             radial-gradient(circle at 92% 55%, rgba(170, 19, 19, 0.06) 0%, transparent 32%);
         cursor: url("{cursor_svg}") 3 2, auto;
@@ -411,17 +419,17 @@ def inject_global_styles() -> None:
         animation: rollNumberIn 0.72s cubic-bezier(0.16, 1, 0.3, 1) both;
         transform-origin: bottom center;
     }}
-    .chart-box {{
+    div[data-testid="stPlotlyChart"] {{
         background: {CARD_BG};
         border: 1px solid {BORDER_SOFT};
         border-radius: 16px;
-        padding: 0.85rem 1rem 0.5rem 1rem;
+        padding: 0.65rem 0.85rem 0.4rem 0.85rem;
         box-shadow: 0 6px 20px rgba(170, 19, 19, 0.05);
-        margin-bottom: 0.7rem;
+        margin-bottom: 0.65rem;
         animation: chartSlideWipe 0.68s cubic-bezier(0.22, 1, 0.36, 1) both;
         transition: box-shadow 0.22s ease, border-color 0.22s ease;
     }}
-    .chart-box:hover {{
+    div[data-testid="stPlotlyChart"]:hover {{
         box-shadow: 0 12px 26px rgba(170, 19, 19, 0.09);
         border-color: {SOFT_RED};
     }}
@@ -1244,8 +1252,8 @@ def render_chart_card(fig: go.Figure, target: Any = None, height: int = 370, sho
     fig.update_layout(
         font=dict(family="Inter, sans-serif", size=12, color=TEXT_PRIMARY),
         title=dict(font=dict(family="Plus Jakarta Sans, sans-serif", size=15, color=TEXT_PRIMARY), x=0.01, xanchor="left"),
-        paper_bgcolor="rgba(0,0,0,0)",
-        plot_bgcolor=CARD_BG,
+        paper_bgcolor="#FFFFFF",
+        plot_bgcolor="#FFFFFF",
         height=height,
         margin=dict(l=22, r=22, t=54, b=34),
         showlegend=show_legend,
@@ -1263,13 +1271,8 @@ def render_chart_card(fig: go.Figure, target: Any = None, height: int = 370, sho
     fig.update_xaxes(showgrid=False, linecolor="#E5E7EB", tickfont=dict(color=TEXT_SECONDARY))
     fig.update_yaxes(showgrid=True, gridcolor="#F1F5F9", zeroline=False, tickfont=dict(color=TEXT_SECONDARY))
 
-    # Avoid `with st:` because the `streamlit` module itself is not a context manager;
-    # use a container when `target` is None or `target is st`.
-    box = st.container() if (target is None or target is st) else target
-    with box:
-        render_html('<div class="chart-box">')
-        st.plotly_chart(fig, use_container_width=True)
-        render_html("</div>")
+    dest = st if (target is None or target is st) else target
+    dest.plotly_chart(fig, use_container_width=True)
 
 
 def render_short_interpretation(takeaway: str, detail: str, label: str = "Quick Chart Takeaway") -> None:
