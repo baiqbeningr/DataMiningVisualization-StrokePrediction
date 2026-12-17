@@ -1,5 +1,5 @@
 """
-StrokeScope — Stroke Risk Analysis & Prediction
+StrokeScope  -  Stroke Risk Analysis & Prediction
 Interactive Streamlit Dashboard for Exploratory Data Analysis,
 Imbalanced Machine Learning Prediction, and SHAP-Based Explainability.
 
@@ -83,12 +83,12 @@ CONTENT: Dict[str, Any] = {
     "hero_title": "StrokeScope",
     "hero_subtitle": "Stroke Risk Analysis & Prediction",
     "hero_desc": "Explore real patient patterns, see how machine learning screens rare stroke events, and check individual risk drivers with SHAP.",
-    # Page 1 — Data at a Glance
+    # Page 1  -  Data at a Glance
     "p1_awareness_eyebrow": "EARLY AWARENESS MATTERS",
     "p1_awareness_title": "Why Early Stroke Risk Awareness Matters",
     "p1_awareness_body": (
         "Every minute counts during a stroke, yet many warning signs build quietly over years. "
-        "Looking closely at routine health records—age, blood sugar, blood pressure, and heart history—helps "
+        "Looking closely at routine health records - age, blood sugar, blood pressure, and heart history - helps "
         "spot elevated risk early, long before an emergency happens."
     ),
     "p1_awareness_video_caption": "Watch: How stroke happens and why recognizing risk early saves lives.",
@@ -130,7 +130,7 @@ CONTENT: Dict[str, Any] = {
         "Lower RMSE means imputed BMI stays closer to real measurements. "
         "KNN (k=10) scored the lowest error (7.323) by estimating BMI from clinically similar patients rather than a flat average."
     ),
-    # Page 3 — Behind the Prediction Stages
+    # Page 3  -  Behind the Prediction Stages
     "p3_stages": [
         {
             "short": "01 Prep",
@@ -173,11 +173,11 @@ CONTENT: Dict[str, Any] = {
             "bullet_2": "SHAP shows which clinical attributes push each prediction higher or lower.",
         },
     ],
-    # Page 4 — Check Your Risk (Concise, to the point)
+    # Page 4  -  Check Your Risk (Concise, to the point)
     "p4_title": "Check Your Stroke Risk",
-    "p4_intro": "Enter basic health details—or try a preset profile—to get a live model estimate and see which factors mattered most.",
+    "p4_intro": "Enter basic health details - or try a preset profile - to get a live model estimate and see which factors mattered most.",
     "p4_medical_alert": (
-        "Medical Notice: This tool is for educational screening awareness only—not a medical diagnosis. "
+        "Medical Notice: This tool is for educational screening awareness only - not a medical diagnosis. "
         "Uncertain inputs (imputed BMI or Unknown smoking) reduce estimate precision. Always consult a licensed doctor for medical advice."
     ),
     # Footer
@@ -529,7 +529,7 @@ def inject_global_styles() -> None:
         height: 100%;
     }}
 
-    /* === RED HIGHLIGHT KPI CARDS (Page 1 — White Text & Larger Icons) === */
+    /* === RED HIGHLIGHT KPI CARDS (Page 1  -  White Text & Larger Icons) === */
     .kpi-red-card {{
         position: relative;
         overflow: hidden;
@@ -1632,37 +1632,56 @@ def render_page_data_overview(df: Optional[pd.DataFrame], data_err: Optional[str
     render_section_heading(CONTENT["p1_cleaning_title"], CONTENT["p1_cleaning_sub"], eyebrow="DATA QUALITY PIPELINE")
     steps = CONTENT["p1_cleaning_steps"]
     st.session_state.setdefault("cleaning_step_idx", 0)
+    st.session_state.setdefault("clean_slider_widget", st.session_state["cleaning_step_idx"])
 
-    step_labels = [f"{s['step']} — {s['title']}" for s in steps]
+    def _step_cleaning(delta: int) -> None:
+        nxt = min(len(steps) - 1, max(0, st.session_state["cleaning_step_idx"] + delta))
+        st.session_state["cleaning_step_idx"] = nxt
+        st.session_state["clean_slider_widget"] = nxt
+
+    def _sync_slider() -> None:
+        st.session_state["cleaning_step_idx"] = int(st.session_state["clean_slider_widget"])
+
+    step_labels = [f"{s['step']}  -  {s['title']}" for s in steps]
     nav_l, nav_mid, nav_r = st.columns([1, 4, 1], gap="small")
     with nav_l:
-        if st.button("Previous Step", type="secondary", use_container_width=True, key="clean_prev"):
-            st.session_state["cleaning_step_idx"] = max(0, st.session_state["cleaning_step_idx"] - 1)
-            st.rerun()
+        st.button(
+            "Previous Step",
+            type="secondary",
+            use_container_width=True,
+            disabled=st.session_state["cleaning_step_idx"] <= 0,
+            on_click=_step_cleaning,
+            args=(-1,),
+            key="clean_prev",
+        )
     with nav_mid:
-        picked = st.select_slider(
+        st.select_slider(
             "Slide to explore cleaning steps",
             options=list(range(len(steps))),
-            value=st.session_state["cleaning_step_idx"],
             format_func=lambda i: step_labels[i],
             label_visibility="collapsed",
+            on_change=_sync_slider,
             key="clean_slider_widget",
         )
-        if picked != st.session_state["cleaning_step_idx"]:
-            st.session_state["cleaning_step_idx"] = picked
     with nav_r:
-        if st.button("Next Step", type="primary", use_container_width=True, key="clean_next"):
-            st.session_state["cleaning_step_idx"] = min(len(steps) - 1, st.session_state["cleaning_step_idx"] + 1)
-            st.rerun()
+        st.button(
+            "Next Step",
+            type="primary",
+            use_container_width=True,
+            disabled=st.session_state["cleaning_step_idx"] >= len(steps) - 1,
+            on_click=_step_cleaning,
+            args=(1,),
+            key="clean_next",
+        )
 
-    cur_idx = st.session_state["cleaning_step_idx"]
+    cur_idx = int(st.session_state["cleaning_step_idx"])
     cur = steps[cur_idx]
     st.progress((cur_idx + 1) / len(steps))
     render_html(
         f'<div class="stage-spotlight">'
         f'<span class="stage-pill">Step {cur["step"]} of 0{len(steps)}</span>'
         f'<div style="font-family:Plus Jakarta Sans,sans-serif;font-size:1.22rem;font-weight:700;color:{TEXT_PRIMARY};margin-bottom:0.25rem;">'
-        f'{html_lib.escape(cur["title"])} &mdash; <span style="color:{PRIMARY_RED};">{html_lib.escape(cur["highlight"])}</span>'
+        f'{html_lib.escape(cur["title"])}  -  <span style="color:{PRIMARY_RED};">{html_lib.escape(cur["highlight"])}</span>'
         f'</div>'
         f'<p style="font-size:0.92rem;color:{TEXT_SECONDARY};margin:0;line-height:1.55;">{html_lib.escape(cur["detail"])}</p>'
         f'</div>'
@@ -1691,7 +1710,7 @@ def render_page_data_overview(df: Optional[pd.DataFrame], data_err: Optional[str
         )
         fig_rmse.update_layout(
             title="BMI Imputation Error (10% Holdout RMSE)",
-            xaxis_title="RMSE (kg/m^2 — Lower Is Better)",
+            xaxis_title="RMSE (kg/m^2  -  Lower Is Better)",
             yaxis_title="",
             xaxis_range=[0, float(plot_rmse["RMSE"].max()) * 1.38],
         )
@@ -1803,7 +1822,7 @@ def render_page_eda(df: Optional[pd.DataFrame], data_err: Optional[str]) -> None
 
     render_section_heading(
         "Interactive Cohort Filter Panel",
-        "Slice the population below—every visualization and key takeaway card updates immediately.",
+        "Slice the population below - every visualization and key takeaway card updates immediately.",
         eyebrow="EXPLORE THE DATA",
     )
 
@@ -1878,7 +1897,7 @@ def render_page_eda(df: Optional[pd.DataFrame], data_err: Optional[str]) -> None
         st.plotly_chart(style_plotly(fig_donut, height=370), use_container_width=True)
         render_short_interpretation(
             f"Only {dff['stroke'].mean()*100:.2f}% ({int(dff['stroke'].sum()):,}) of patients in this slice experienced a stroke.",
-            "Severe imbalance makes raw accuracy misleading—Recall and PR-AUC are essential.",
+            "Severe imbalance makes raw accuracy misleading - Recall and PR-AUC are essential.",
         )
 
     with c2:
@@ -1908,7 +1927,7 @@ def render_page_eda(df: Optional[pd.DataFrame], data_err: Optional[str]) -> None
     with tab_met:
         met_pick = st.radio(
             "Select measurement:",
-            ["Average Glucose Level (mg/dL)", "Body Mass Index — BMI (kg/m^2)"],
+            ["Average Glucose Level (mg/dL)", "Body Mass Index  -  BMI (kg/m^2)"],
             horizontal=True,
             key="eda_met_pick",
         )
@@ -2057,7 +2076,7 @@ def render_page_eda(df: Optional[pd.DataFrame], data_err: Optional[str]) -> None
             "imbalance",
             f"{rate_all:.2f}% Stroke Rate",
             "Severe Class Imbalance",
-            f"{int(dff['stroke'].sum()):,} stroke cases out of {len(dff):,} filtered patients—Recall & PR-AUC beat accuracy.",
+            f"{int(dff['stroke'].sum()):,} stroke cases out of {len(dff):,} filtered patients - Recall & PR-AUC beat accuracy.",
         ),
         (
             "age",
@@ -2166,7 +2185,7 @@ def render_page_model_insights(
         "Every algorithm was benchmarked across three imbalance strategies on 10 stratified folds.",
         eyebrow="MODEL BENCHMARK",
     )
-    render_html('<span class="split-badge split-cv">Training Split &mdash; Stratified 10-Fold Cross-Validation</span>')
+    render_html('<span class="split-badge split-cv">Training Split  -  Stratified 10-Fold Cross-Validation</span>')
 
     if filter_df is not None:
         with st.expander("View Feature Screening Results (Filter Tests & Mutual Information)", expanded=False):
@@ -2234,7 +2253,7 @@ def render_page_model_insights(
             render_html(
                 f'<div class="med-card" style="height:100%;border-left:5px solid {MOD_RISK};margin-bottom:0;">'
                 f'<div style="font-size:0.76rem;font-weight:700;color:#B45309;text-transform:uppercase;margin-bottom:0.25rem;">Why Accuracy Alone Is a Trap</div>'
-                f'<p style="font-size:0.88rem;line-height:1.55;color:{TEXT_PRIMARY};margin:0;">Unadjusted baseline models show <b>~95% accuracy</b> at the default 0.50 cutoff while recording <b>0.0% Sensitivity</b>—missing every single stroke case.</p>'
+                f'<p style="font-size:0.88rem;line-height:1.55;color:{TEXT_PRIMARY};margin:0;">Unadjusted baseline models show <b>~95% accuracy</b> at the default 0.50 cutoff while recording <b>0.0% Sensitivity</b> - missing every single stroke case.</p>'
                 f'</div>',
                 target=h2,
             )
@@ -2270,7 +2289,7 @@ def render_page_model_insights(
                 "- **Recall (Sensitivity):** Share of actual stroke cases caught (minimizes missed patients).\n"
                 "- **Specificity:** Share of healthy patients correctly cleared (limits false alarms).\n"
                 "- **Precision:** Share of flagged patients who truly had a stroke.\n"
-                "- **F2-Score:** Emphasizes Recall 4x over Precision—ideal for medical screening.\n"
+                "- **F2-Score:** Emphasizes Recall 4x over Precision - ideal for medical screening.\n"
                 "- **PR-AUC vs. ROC-AUC:** PR-AUC focuses on rare stroke cases (random baseline = 0.049), while ROC-AUC measures overall ranking separation."
             )
     else:
@@ -2419,14 +2438,14 @@ def render_page_model_insights(
             render_html(
                 f'<div class="insight-callout">'
                 f'<b>Screening Bottom Line:</b> The model catches <b>{tm_opt["sensitivity"]*100:.1f}%</b> of unseen stroke patients '
-                f'({tm_opt["tp"]} of {tm_opt["tp"]+tm_opt["fn"]}) with <b>{tm_opt["specificity"]*100:.1f}%</b> Specificity—built for '
+                f'({tm_opt["tp"]} of {tm_opt["tp"]+tm_opt["fn"]}) with <b>{tm_opt["specificity"]*100:.1f}%</b> Specificity - built for '
                 f'<b>early screening follow-up</b> rather than standalone diagnosis.'
                 f'</div>'
             )
     else:
         st.warning("`artifacts/test_predictions.csv` is missing.")
 
-    # --- 5. Explainable AI — SHAP ---
+    # --- 5. Explainable AI  -  SHAP ---
     render_section_heading(
         "How SHAP Explains the Model",
         "Turning black-box predictions into clear, factor-by-factor clinical attributions.",
@@ -2435,7 +2454,7 @@ def render_page_model_insights(
 
     e1, e2, e3 = st.columns(3, gap="medium")
     render_html(f'<div class="med-card" style="height:100%;"><h4 style="margin:0 0 0.3rem 0;color:{PRIMARY_RED};">What Is SHAP?</h4><p style="font-size:0.86rem;color:{TEXT_SECONDARY};margin:0;line-height:1.55;">Measures how much each health variable shifts a prediction away from the baseline average.</p></div>', target=e1)
-    render_html(f'<div class="med-card" style="height:100%;"><h4 style="margin:0 0 0.3rem 0;color:{PRIMARY_RED};">Why It Matters</h4><p style="font-size:0.86rem;color:{TEXT_SECONDARY};margin:0;line-height:1.55;">Shows clinicians and patients <i>why</i> a score is high—separating age from modifiable factors like glucose.</p></div>', target=e2)
+    render_html(f'<div class="med-card" style="height:100%;"><h4 style="margin:0 0 0.3rem 0;color:{PRIMARY_RED};">Why It Matters</h4><p style="font-size:0.86rem;color:{TEXT_SECONDARY};margin:0;line-height:1.55;">Shows clinicians and patients <i>why</i> a score is high - separating age from modifiable factors like glucose.</p></div>', target=e2)
     render_html(f'<div class="med-card" style="height:100%;"><h4 style="margin:0 0 0.3rem 0;color:{PRIMARY_RED};">Reading Direction</h4><p style="font-size:0.86rem;color:{TEXT_SECONDARY};margin:0;line-height:1.55;"><b style="color:{HIGH_RISK};">Red (+SHAP)</b> pushes risk higher. <b style="color:{LOW_RISK};">Green (-SHAP)</b> pulls risk lower.</p></div>', target=e3)
 
     if pipe is None:
@@ -2620,11 +2639,11 @@ def render_page_risk_check(
         caution_lo = max(0.0, thr_used - 0.12)
 
         if res["pred_binary"] == 1:
-            d_title = "Flagged — Above Screening Threshold"
+            d_title = "Flagged  -  Above Screening Threshold"
             s_col, b_bg = HIGH_RISK, "#FEF2F2"
             d_msg = f"Probability ({prob*100:.1f}%) exceeds the {thr_used*100:.0f}% screening cutoff. Follow-up with a doctor is recommended."
         elif prob >= caution_lo:
-            d_title = "Near Threshold — Caution"
+            d_title = "Near Threshold  -  Caution"
             s_col, b_bg = MOD_RISK, "#FFFBEB"
             d_msg = f"Probability ({prob*100:.1f}%) is below the {thr_used*100:.0f}% cutoff, but close enough to warrant regular monitoring."
         else:
