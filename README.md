@@ -8,11 +8,10 @@ Interactive Streamlit dashboard for Exploratory Data Analysis, Imbalanced Machin
 ├── .streamlit/
 │   └── config.toml
 ├── assets/
-│   ├── logo_its.png                 # Official ITS logo (add authentic asset)
-│   └── logo_statistika_its.png      # Official Department of Statistics ITS logo (add authentic asset)
+│   └── logo_statistika_its.png      # Official Department of Statistics
 ├── data/
 │   ├── stroke_clean.xlsx            # Sheet: clean_data (5,109 observations)
-│   └── statistika_deskriptif.xlsx   # Optional: BMI imputation RMSE table
+│   └── statistika_deskriptif.xlsx   #  BMI imputation RMSE table
 ├── artifacts/
 │   ├── best_model_pipeline.joblib
 │   ├── model_metadata.json
@@ -21,7 +20,7 @@ Interactive Streamlit dashboard for Exploratory Data Analysis, Imbalanced Machin
 │   ├── oof_predictions.csv
 │   ├── test_predictions.csv
 │   ├── thr_all_models.csv
-│   └── shap_background.csv          # Optional (recommended for exact training background)
+│   └── shap_background.csv          
 ├── app.py
 └── requirements.txt
 ```
