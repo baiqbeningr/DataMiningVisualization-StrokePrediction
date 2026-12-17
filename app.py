@@ -1263,7 +1263,9 @@ def render_chart_card(fig: go.Figure, target: Any = None, height: int = 370, sho
     fig.update_xaxes(showgrid=False, linecolor="#E5E7EB", tickfont=dict(color=TEXT_SECONDARY))
     fig.update_yaxes(showgrid=True, gridcolor="#F1F5F9", zeroline=False, tickfont=dict(color=TEXT_SECONDARY))
 
-    box = target or st
+    # Avoid `with st:` because the `streamlit` module itself is not a context manager;
+    # use a container when `target` is None or `target is st`.
+    box = st.container() if (target is None or target is st) else target
     with box:
         render_html('<div class="chart-box">')
         st.plotly_chart(fig, use_container_width=True)
