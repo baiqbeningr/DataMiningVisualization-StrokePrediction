@@ -13,14 +13,12 @@ import json
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
+import re
+import textwrap
 import joblib
-import matplotlib
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
-from matplotlib.patches import FancyBboxPatch
 import numpy as np
 import pandas as pd
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFont
 import plotly.express as px
 import plotly.graph_objects as go
 from scipy import stats
@@ -298,38 +296,110 @@ def render_html(markup: str, target: Any = None) -> None:
 
 
 def attach_cursor_gradient_tracker() -> None:
-    """Smooth 60fps interpolated cursor glow using exponential lerp in requestAnimationFrame."""
+    """Smooth 60fps cursor glow + real count-up / rolling number animation on open & tab switch."""
     components.html(
         """
         <script>
         (function() {
-            const win = window.parent;
-            const doc = win.document;
-            if (!doc || doc.body.dataset.cursorGradBound === "1") return;
-            doc.body.dataset.cursorGradBound = "1";
+            try {
+                const win = window.parent;
+                const doc = win.document;
+                if (!doc) return;
 
-            let targetX = win.innerWidth * 0.5 || 600;
-            let targetY = win.innerHeight * 0.25 || 220;
-            let curX = targetX;
-            let curY = targetY;
+                // 1) Smooth 60fps interpolated cursor background glow
+                if (doc.body.dataset.cursorGradBound !== "1") {
+                    doc.body.dataset.cursorGradBound = "1";
+                    let targetX = win.innerWidth * 0.5 || 600;
+                    let targetY = win.innerHeight * 0.25 || 220;
+                    let curX = targetX;
+                    let curY = targetY;
 
-            doc.documentElement.style.setProperty("--mx", curX.toFixed(1) + "px");
-            doc.documentElement.style.setProperty("--my", curY.toFixed(1) + "px");
+                    doc.documentElement.style.setProperty("--mx", curX.toFixed(1) + "px");
+                    doc.documentElement.style.setProperty("--my", curY.toFixed(1) + "px");
 
-            doc.addEventListener("pointermove", function(e) {
-                targetX = e.clientX;
-                targetY = e.clientY;
-            }, { passive: true });
+                    doc.addEventListener("pointermove", function(e) {
+                        targetX = e.clientX;
+                        targetY = e.clientY;
+                    }, { passive: true });
 
-            function step() {
-                const ease = 0.085;
-                curX += (targetX - curX) * ease;
-                curY += (targetY - curY) * ease;
-                doc.documentElement.style.setProperty("--mx", curX.toFixed(1) + "px");
-                doc.documentElement.style.setProperty("--my", curY.toFixed(1) + "px");
-                win.requestAnimationFrame(step);
-            }
-            win.requestAnimationFrame(step);
+                    function stepGlow() {
+                        const ease = 0.085;
+                        curX += (targetX - curX) * ease;
+                        curY += (targetY - curY) * ease;
+                        doc.documentElement.style.setProperty("--mx", curX.toFixed(1) + "px");
+                        doc.documentElement.style.setProperty("--my", curY.toFixed(1) + "px");
+                        win.requestAnimationFrame(stepGlow);
+                    }
+                    win.requestAnimationFrame(stepGlow);
+                }
+
+                // 2) Real rolling count-up animation for all .count-up-num elements
+                function formatNumber(val, dec, useComma, suffix) {
+                    let s;
+                    if (useComma && dec === 0) {
+                        s = Math.round(val).toLocaleString("en-US");
+                    } else if (useComma) {
+                        s = val.toLocaleString("en-US", {
+                            minimumFractionDigits: dec,
+                            maximumFractionDigits: dec
+                        });
+                    } else {
+                        s = val.toFixed(dec);
+                    }
+                    return s + suffix;
+                }
+
+                function animateEl(el) {
+                    const targetVal = parseFloat(el.dataset.val);
+                    if (isNaN(targetVal)) return;
+                    const dec = parseInt(el.dataset.dec || "0", 10);
+                    const useComma = el.dataset.comma === "1";
+                    const suffix = el.dataset.suffix || "";
+                    const key = el.dataset.val + "|" + dec + "|" + suffix;
+                    if (el.dataset.animatedKey === key) return;
+                    el.dataset.animatedKey = key;
+
+                    if (targetVal === 0) {
+                        el.textContent = formatNumber(0, dec, useComma, suffix);
+                        return;
+                    }
+
+                    const duration = 950;
+                    const startTime = performance.now();
+                    function tick(now) {
+                        const t = Math.min(1, (now - startTime) / duration);
+                        const eased = t === 1 ? 1 : 1 - Math.pow(2, -10 * t);
+                        const cur = targetVal * eased;
+                        el.textContent = formatNumber(cur, dec, useComma, suffix);
+                        if (t < 1) {
+                            win.requestAnimationFrame(tick);
+                        } else {
+                            el.textContent = formatNumber(targetVal, dec, useComma, suffix);
+                        }
+                    }
+                    el.textContent = formatNumber(0, dec, useComma, suffix);
+                    win.requestAnimationFrame(tick);
+                }
+
+                function scanNumbers() {
+                    const nodes = doc.querySelectorAll(".count-up-num");
+                    nodes.forEach(animateEl);
+                }
+
+                win.__strokeScopeScanNumbers = scanNumbers;
+
+                if (doc.body.dataset.countUpBound !== "1") {
+                    doc.body.dataset.countUpBound = "1";
+                    const obs = new MutationObserver(function() {
+                        scanNumbers();
+                    });
+                    obs.observe(doc.body, { childList: true, subtree: true });
+                }
+
+                scanNumbers();
+                setTimeout(scanNumbers, 120);
+                setTimeout(scanNumbers, 360);
+            } catch (e) {}
         })();
         </script>
         """,
@@ -1337,12 +1407,35 @@ def render_field_icon_label(text: str, icon_kind: str) -> None:
     )
 
 
+_NUM_TOKEN_RE = re.compile(r"(?<![A-Za-z0-9_])(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)(%?)")
+
+
+def wrap_countup_numbers(raw_text: str) -> str:
+    """Escape text and wrap numeric tokens in count-up spans for smooth rolling animations."""
+    escaped = html_lib.escape(raw_text).replace("-&gt;", "&rarr;")
+
+    def _repl(m: re.Match) -> str:
+        num_str = m.group(1)
+        suffix = m.group(2) or ""
+        use_comma = "1" if "," in num_str else "0"
+        clean_num = num_str.replace(",", "")
+        dec = len(clean_num.split(".")[1]) if "." in clean_num else 0
+        return (
+            f'<span class="roll-num count-up-num" '
+            f'data-val="{clean_num}" data-dec="{dec}" data-comma="{use_comma}" data-suffix="{suffix}">'
+            f'{num_str}{suffix}</span>'
+        )
+
+    return _NUM_TOKEN_RE.sub(_repl, escaped)
+
+
 def render_red_kpi_card(col, label: str, value: str, sub: str, icon_kind: str, delay_cls: str = "anim-d1") -> None:
     svg_icon = get_white_icon_svg(icon_kind, size=32)
+    val_html = wrap_countup_numbers(value)
     render_html(
         f'<div class="kpi-red-card {delay_cls}">'
         f'<div class="kpi-red-top">'
-        f'<div><div class="kpi-red-label">{html_lib.escape(label)}</div><div class="kpi-red-value"><span class="roll-num">{value}</span></div></div>'
+        f'<div><div class="kpi-red-label">{html_lib.escape(label)}</div><div class="kpi-red-value">{val_html}</div></div>'
         f'<div class="kpi-red-icon">{svg_icon}</div>'
         f'</div>'
         f'<div class="kpi-red-sub">{html_lib.escape(sub)}</div>'
@@ -1352,10 +1445,11 @@ def render_red_kpi_card(col, label: str, value: str, sub: str, icon_kind: str, d
 
 
 def render_white_metric_card(col, label: str, value: str, sub: str, accent: str = PRIMARY_RED) -> None:
+    val_html = wrap_countup_numbers(value)
     render_html(
         f'<div class="kpi-white-card" style="border-top-color:{accent};">'
         f'<div style="font-size:0.74rem;font-weight:700;color:{TEXT_SECONDARY};text-transform:uppercase;letter-spacing:0.45px;margin-bottom:0.25rem;">{html_lib.escape(label)}</div>'
-        f'<div style="font-family:Inter,sans-serif;font-size:1.48rem;font-weight:700;color:{TEXT_PRIMARY};line-height:1.15;overflow:hidden;"><span class="roll-num">{html_lib.escape(value)}</span></div>'
+        f'<div style="font-family:Inter,sans-serif;font-size:1.48rem;font-weight:700;color:{TEXT_PRIMARY};line-height:1.15;overflow:hidden;">{val_html}</div>'
         f'<div style="font-size:0.76rem;color:{TEXT_SECONDARY};margin-top:0.32rem;">{html_lib.escape(sub)}</div>'
         f'</div>',
         target=col,
@@ -1802,6 +1896,34 @@ def get_threshold_values(metadata: Optional[Dict[str, Any]]) -> Tuple[Optional[f
     return thr_act, thr_f2, thr_y, crit
 
 
+def _load_pil_font(size: int, bold: bool = False) -> ImageFont.ImageFont:
+    """Load a crisp TrueType font on Linux/Windows/macOS with safe Pillow fallback."""
+    candidates = (
+        [
+            "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+            "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
+            "/usr/share/fonts/truetype/freefont/FreeSansBold.ttf",
+            "arialbd.ttf",
+        ]
+        if bold
+        else [
+            "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+            "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
+            "/usr/share/fonts/truetype/freefont/FreeSans.ttf",
+            "arial.ttf",
+        ]
+    )
+    for path in candidates:
+        try:
+            return ImageFont.truetype(path, size=size)
+        except Exception:
+            continue
+    try:
+        return ImageFont.load_default(size=size)
+    except TypeError:
+        return ImageFont.load_default()
+
+
 def generate_result_card_png(
     prob: float,
     thr_used: float,
@@ -1811,93 +1933,106 @@ def generate_result_card_png(
     other_share_pct: Optional[float],
     warning_text: str,
 ) -> bytes:
-    """Render a clean health/trading-style PNG result card with mood brain, top 3 drivers, and warning banner."""
+    """Render a crisp health-card style PNG using pure Pillow (no extra plotting libraries)."""
     theme_map = {
-        "high": ("#7F1D1D", "#DC2626", "#FEF2F2", "#FECACA"),
-        "moderate": ("#92400E", "#F59E0B", "#FFFBEB", "#FDE68A"),
-        "low": ("#065F46", "#108981", "#ECFDF5", "#A7F3D0"),
+        "high": ("#7F1D1D", "#DC2626", "#FEF2F2", "#FCA5A5"),
+        "moderate": ("#92400E", "#F59E0B", "#FFFBEB", "#FCD34D"),
+        "low": ("#065F46", "#108981", "#ECFDF5", "#6EE7B7"),
     }
     dark_c, main_c, soft_c, border_c = theme_map.get(risk_tier, theme_map["moderate"])
 
-    fig, ax = plt.subplots(figsize=(8.6, 5.1), dpi=180)
-    ax.set_xlim(0, 100)
-    ax.set_ylim(0, 100)
-    ax.axis("off")
-    fig.patch.set_facecolor("#F8F9FB")
+    W, H = 1500, 920
+    img = Image.new("RGB", (W, H), "#F8F9FB")
+    draw = ImageDraw.Draw(img)
 
-    # Outer card container
-    outer = FancyBboxPatch(
-        (2.5, 3), 95, 94,
-        boxstyle="round,pad=0.6,rounding_size=4.5",
-        facecolor="#FFFFFF", edgecolor=border_c, linewidth=2.2,
-    )
-    ax.add_patch(outer)
+    f_eyebrow = _load_pil_font(22, bold=True)
+    f_score = _load_pil_font(44, bold=True)
+    f_sub = _load_pil_font(24, bold=False)
+    f_sec = _load_pil_font(28, bold=True)
+    f_tile = _load_pil_font(26, bold=True)
+    f_tag = _load_pil_font(21, bold=True)
+    f_note = _load_pil_font(22, bold=False)
+    f_warn_t = _load_pil_font(24, bold=True)
+    f_warn_b = _load_pil_font(20, bold=False)
+    f_bang = _load_pil_font(40, bold=True)
 
-    # Top header banner colored by risk tier (High = dark red, Moderate = yellow/amber, Low = green)
-    header = FancyBboxPatch(
-        (2.5, 73), 95, 24,
-        boxstyle="round,pad=0.6,rounding_size=4.5",
-        facecolor=dark_c, edgecolor=dark_c, linewidth=1.5,
-    )
-    ax.add_patch(header)
+    # Outer card
+    draw.rounded_rectangle([36, 32, W - 36, H - 32], radius=32, fill="#FFFFFF", outline=border_c, width=4)
 
-    ax.text(6.5, 90.5, "STROKESCOPE  |  INDIVIDUAL RISK CARD", fontsize=8.5, fontweight="bold", color="#FFFFFF", alpha=0.88)
-    ax.text(6.5, 81.5, f"Risk score {prob:.2f} ({prob*100:.1f}%)  -  {tier_label}", fontsize=12.2, fontweight="bold", color="#FFFFFF")
-    ax.text(6.5, 75.5, f"Screening cutoff: {thr_used:.2f} ({thr_used*100:.0f}%)", fontsize=8.8, color="#FFFFFF", alpha=0.92)
+    # Top colored header banner
+    draw.rounded_rectangle([36, 32, W - 36, 250], radius=32, fill=dark_c)
+    draw.rectangle([36, 210, W - 36, 250], fill=dark_c)
 
-    # Mood brain badge on right of header
-    mood_circle = plt.Circle((88.5, 85), 6.2, facecolor=soft_c, edgecolor="#FFFFFF", linewidth=1.8)
-    ax.add_patch(mood_circle)
-    ax.plot([88.5, 88.5], [80.5, 89.5], color=dark_c, linewidth=1.4)
+    draw.text((86, 62), "STROKESCOPE  |  INDIVIDUAL STROKE RISK CARD", font=f_eyebrow, fill="#FFE4E4")
+    draw.text((86, 108), f"Risk score {prob:.2f} ({prob * 100:.1f}%)", font=f_score, fill="#FFFFFF")
+    draw.text((86, 172), f"{tier_label}  |  Cutoff: {thr_used:.2f} ({thr_used * 100:.0f}%)", font=f_sub, fill="#FFF2F2")
+
+    # Expressive brain emblem on right side of header
+    cx, cy = W - 155, 142
+    draw.ellipse([cx - 66, cy - 66, cx + 66, cy + 66], fill=soft_c, outline="#FFFFFF", width=4)
+    draw.ellipse([cx - 46, cy - 36, cx + 2, cy + 32], fill="#FFFFFF", outline=dark_c, width=3)
+    draw.ellipse([cx - 2, cy - 36, cx + 46, cy + 32], fill="#FFFFFF", outline=dark_c, width=3)
+    draw.line([cx, cy - 36, cx, cy + 40], fill=dark_c, width=3)
+    draw.ellipse([cx - 24, cy - 12, cx - 14, cy - 2], fill=dark_c)
+    draw.ellipse([cx + 14, cy - 12, cx + 24, cy - 2], fill=dark_c)
     if risk_tier == "high":
-        ax.plot([85.8, 87.2], [86.8, 86.2], color=dark_c, linewidth=1.5)
-        ax.plot([89.8, 91.2], [86.2, 86.8], color=dark_c, linewidth=1.5)
-        ax.plot([86.5, 88.5, 90.5], [82.5, 84.0, 82.5], color=dark_c, linewidth=1.8)
+        draw.line([cx - 30, cy - 20, cx - 12, cy - 14], fill=dark_c, width=3)
+        draw.line([cx + 30, cy - 20, cx + 12, cy - 14], fill=dark_c, width=3)
+        draw.arc([cx - 18, cy + 6, cx + 18, cy + 28], start=200, end=340, fill=dark_c, width=4)
     elif risk_tier == "moderate":
-        ax.plot([86.5, 90.5], [83.2, 83.2], color=dark_c, linewidth=1.8)
+        draw.line([cx - 18, cy + 14, cx + 18, cy + 14], fill=dark_c, width=4)
     else:
-        ax.plot([86.2, 88.5, 90.8], [84.2, 81.8, 84.2], color=dark_c, linewidth=1.8)
+        draw.arc([cx - 20, cy - 2, cx + 20, cy + 24], start=15, end=165, fill=dark_c, width=4)
 
-    # Top 3 SHAP factors section
-    ax.text(6.5, 66.5, "Top 3 SHAP Drivers for This Patient", fontsize=10.2, fontweight="bold", color=dark_c)
+    # Top 3 SHAP Drivers section
+    draw.text((86, 286), "Top 3 SHAP Drivers for This Patient", font=f_sec, fill=dark_c)
 
-    tile_y = [55.5, 45.5, 35.5]
-    for idx, label_txt in enumerate(top_3_labels[:3]):
-        tile = FancyBboxPatch(
-            (6.5, tile_y[idx]), 87, 7.8,
-            boxstyle="round,pad=0.3,rounding_size=2.0",
-            facecolor=soft_c, edgecolor=border_c, linewidth=1.1,
-        )
-        ax.add_patch(tile)
-        tag_code = ["AGE", "GLC", "HYP"][idx] if idx < 3 else "FTR"
-        ax.text(9.0, tile_y[idx] + 3.1, f"[{tag_code}]", fontsize=8.3, fontweight="bold", color=dark_c)
-        ax.text(16.5, tile_y[idx] + 3.1, label_txt, fontsize=9.3, fontweight="bold", color="#1F2937")
+    def _infer_badge_tag(label_txt: str) -> str:
+        low = label_txt.lower()
+        if "age" in low:
+            return "AGE"
+        if "glucose" in low:
+            return "GLC"
+        if "hyper" in low:
+            return "HYP"
+        if "heart" in low:
+            return "HRT"
+        if "smok" in low:
+            return "SMK"
+        if "bmi" in low:
+            return "BMI"
+        return "FTR"
+
+    y_cur = 340
+    for label_txt in top_3_labels[:3]:
+        draw.rounded_rectangle([86, y_cur, W - 86, y_cur + 84], radius=16, fill=soft_c, outline=border_c, width=2)
+        tag = _infer_badge_tag(label_txt)
+        draw.rounded_rectangle([108, y_cur + 18, 206, y_cur + 66], radius=12, fill=dark_c)
+        draw.text((130, y_cur + 30), tag, font=f_tag, fill="#FFFFFF")
+        draw.text((232, y_cur + 26), label_txt, font=f_tile, fill="#1F2937")
+        y_cur += 102
 
     other_txt = (
         f"Note: Other factors account for only {other_share_pct:.1f}% of total impact."
         if other_share_pct is not None
         else "Note: Remaining factors contribute smaller individual shifts."
     )
-    ax.text(6.5, 29.8, other_txt, fontsize=8.6, style="italic", color="#4B5563")
+    draw.text((86, y_cur + 4), other_txt, font=f_note, fill="#6B5A56")
 
-    # Prominent warning sign banner at bottom of card
-    warn_box = FancyBboxPatch(
-        (6.5, 7.0), 87, 19.0,
-        boxstyle="round,pad=0.4,rounding_size=2.5",
-        facecolor="#FEE2E2", edgecolor="#991B1B", linewidth=2.0,
-    )
-    ax.add_patch(warn_box)
-    tri = plt.Polygon([[10.5, 12.2], [14.0, 21.2], [17.5, 12.2]], closed=True, facecolor="#DC2626", edgecolor="#7F1D1D", linewidth=1.4)
-    ax.add_patch(tri)
-    ax.text(14.0, 14.3, "!", fontsize=10.5, fontweight="bold", color="#FFFFFF", ha="center", va="center")
-    ax.text(20.5, 19.8, "WARNING: SCREENING TOOL ONLY", fontsize=9.3, fontweight="bold", color="#7F1D1D")
-    wrapped_warn = warning_text[:138] + ("..." if len(warning_text) > 138 else "")
-    ax.text(20.5, 13.0, wrapped_warn, fontsize=7.9, color="#7F1D1D")
+    # Prominent Warning Banner at bottom
+    wy0, wy1 = H - 206, H - 64
+    draw.rounded_rectangle([86, wy0, W - 86, wy1], radius=18, fill="#FEE2E2", outline="#991B1B", width=4)
+    tx, ty = 152, (wy0 + wy1) // 2
+    draw.polygon([(tx, ty - 40), (tx - 42, ty + 34), (tx + 42, ty + 34)], fill="#DC2626", outline="#7F1D1D")
+    draw.text((tx - 8, ty - 16), "!", font=f_bang, fill="#FFFFFF")
+
+    draw.text((222, wy0 + 18), "WARNING: SCREENING TOOL, NOT A MEDICAL DIAGNOSIS", font=f_warn_t, fill="#7F1D1D")
+    wrapped = textwrap.wrap(warning_text, width=92)[:2]
+    for i, line in enumerate(wrapped):
+        draw.text((222, wy0 + 54 + i * 28), line, font=f_warn_b, fill="#7F1D1D")
 
     buf = io.BytesIO()
-    plt.tight_layout(pad=0.2)
-    fig.savefig(buf, format="png", dpi=180, bbox_inches="tight", facecolor="#F8F9FB")
-    plt.close(fig)
+    img.save(buf, format="PNG", optimize=True)
     buf.seek(0)
     return buf.getvalue()
 
@@ -2154,7 +2289,7 @@ def render_page_data_overview(df: Optional[pd.DataFrame], data_err: Optional[str
             f'<div class="med-card" style="height:100%;display:flex;flex-direction:column;justify-content:center;">'
             f'<div style="font-size:0.78rem;font-weight:700;color:{PRIMARY_RED};text-transform:uppercase;letter-spacing:0.6px;margin-bottom:0.35rem;">Takeaway</div>'
             f'<div style="font-family:Plus Jakarta Sans,sans-serif;font-size:1.15rem;font-weight:700;color:{TEXT_PRIMARY};margin-bottom:0.45rem;">'
-            f'KNN (k=10) Wins with RMSE <span class="roll-num">{min_rmse:.3f}</span></div>'
+            f'KNN (k=10) Wins with RMSE {wrap_countup_numbers(f"{min_rmse:.3f}")}</div>'
             f'<p class="text-anim" style="font-size:0.9rem;line-height:1.6;color:{TEXT_SECONDARY};margin:0;">{html_lib.escape(CONTENT["p1_knn_summary"])}</p>'
             f'</div>'
         )
@@ -2349,7 +2484,7 @@ def render_page_eda(df: Optional[pd.DataFrame], data_err: Optional[str]) -> None
             f'<div class="takeaway-card">'
             f'<div class="takeaway-icon">{get_white_icon_svg(ik, size=26)}</div>'
             f'<div>'
-            f'<div class="takeaway-stat"><span class="roll-num">{html_lib.escape(sv_txt)}</span></div>'
+            f'<div class="takeaway-stat">{wrap_countup_numbers(sv_txt)}</div>'
             f'<div class="takeaway-title text-anim">{html_lib.escape(tt)}</div>'
             f'<p class="takeaway-desc">{html_lib.escape(td)}</p>'
             f'</div>'
@@ -2752,7 +2887,7 @@ def render_page_model_insights(
                     f'<div class="kpi-red-label">SELECTED PIPELINE (10-FOLD CV)</div>'
                     f'<div style="font-family:Plus Jakarta Sans,sans-serif;font-size:1.35rem;font-weight:800;color:#FFFFFF;margin-bottom:0.3rem;">'
                     f'{html_lib.escape(str(best_m))} + {html_lib.escape(str(best_s))}</div>'
-                    f'<div style="font-size:0.88rem;color:#FFE4E4;">PR-AUC: <span class="roll-num"><b>{pr_v}</b></span> | ROC-AUC: <span class="roll-num"><b>{roc_v}</b></span> | Beats SMOTENC across all models</div>'
+                    f'<div style="font-size:0.88rem;color:#FFE4E4;">PR-AUC: <b>{wrap_countup_numbers(pr_v)}</b> | ROC-AUC: <b>{wrap_countup_numbers(roc_v)}</b> | Beats SMOTENC across all models</div>'
                     f'</div>',
                     target=h1,
                 )
@@ -3214,7 +3349,7 @@ def render_page_risk_check(
             f'<div>'
             f'<div style="font-size:0.75rem;font-weight:800;text-transform:uppercase;letter-spacing:0.6px;color:{s_col};">{html_lib.escape(tier_badge_txt)}</div>'
             f'<div style="font-family:Inter,sans-serif;font-size:1.75rem;font-weight:800;color:{s_col};margin-top:0.1rem;">'
-            f'Risk score {prob:.2f} <span style="font-size:1rem;font-weight:600;">({prob*100:.1f}%)</span></div>'
+            f'Risk score {wrap_countup_numbers(f"{prob:.2f}")} <span style="font-size:1rem;font-weight:600;">({wrap_countup_numbers(f"{prob*100:.1f}%")})</span></div>'
             f'<div style="font-size:0.84rem;color:{TEXT_SECONDARY};margin-top:0.15rem;">BMI used: {html_lib.escape(bmi_info)}</div>'
             f'</div>'
             f'<div style="flex-shrink:0;">{get_mood_brain_svg(risk_tier, size=62)}</div>'
