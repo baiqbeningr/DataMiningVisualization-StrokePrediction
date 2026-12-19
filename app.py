@@ -8,13 +8,19 @@ from __future__ import annotations
 
 import base64
 import html as html_lib
+import io
 import json
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 import joblib
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+from matplotlib.patches import FancyBboxPatch
 import numpy as np
 import pandas as pd
+from PIL import Image, ImageDraw
 import plotly.express as px
 import plotly.graph_objects as go
 from scipy import stats
@@ -38,13 +44,6 @@ except ImportError:
 # ==============================================================================
 # 1. CONFIGURATION, PALETTE & EDITABLE CONTENT
 # ==============================================================================
-st.set_page_config(
-    page_title="StrokeScope | Stroke Risk Analysis & Prediction",
-    page_icon=None,
-    layout="wide",
-    initial_sidebar_state="collapsed",
-)
-
 PRIMARY_RED = "#AA1313"
 DEEP_RED = "#7E0D0D"
 ROSE_MID = "#E0A0A0"
@@ -71,6 +70,29 @@ DATA_SHEET = "clean_data"
 STAT_PATH = Path("data/statistika_deskriptif.xlsx")
 ART_DIR = Path("artifacts")
 ASSETS_DIR = Path("assets")
+
+
+def build_brain_page_icon() -> Image.Image:
+    """Render a crisp 64x64 brain icon image for Streamlit page_icon (zero emojis)."""
+    img = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    draw.ellipse([3, 3, 61, 61], fill="#AA1313", outline="#FFFFFF", width=2)
+    # Left & right brain lobes
+    draw.ellipse([13, 16, 33, 44], fill="#FFE2E2", outline="#FFFFFF", width=2)
+    draw.ellipse([31, 16, 51, 44], fill="#FFD0D0", outline="#FFFFFF", width=2)
+    # Center division & stem
+    draw.line([32, 15, 32, 52], fill="#AA1313", width=2)
+    draw.line([28, 44, 28, 53], fill="#FFFFFF", width=2)
+    draw.line([36, 44, 36, 53], fill="#FFFFFF", width=2)
+    return img
+
+
+st.set_page_config(
+    page_title="StrokeScope | Stroke Risk Analysis & Prediction",
+    page_icon=build_brain_page_icon(),
+    layout="wide",
+    initial_sidebar_state="collapsed",
+)
 
 CONTENT: Dict[str, Any] = {
     "hero_badge": "CLINICAL DATA ANALYTICS & EXPLAINABLE AI",
@@ -170,8 +192,8 @@ CONTENT: Dict[str, Any] = {
     "p4_title": "Check Your Stroke Risk",
     "p4_intro": "Pick a preset or enter health details below to see a live model estimate and top SHAP drivers.",
     "p4_medical_alert": (
-        "Medical Warning: This dashboard is for educational screening support only, not a medical diagnosis. "
-        "Estimated BMI or 'Unknown' smoking status adds extra uncertainty. Always consult a doctor for clinical advice."
+        "Screening tool, not a medical diagnosis. "
+        "This estimate is for educational screening awareness only. Uncertain inputs (imputed BMI or Unknown smoking) add extra uncertainty, and results do not replace a doctor's clinical evaluation."
     ),
     # Footer
     "footer_course": "Data Mining and Visualization K 2026",
@@ -268,7 +290,7 @@ NAV_ITEMS = [
 
 
 # ==============================================================================
-# 2. SAFE HTML RENDERER, DYNAMIC CURSOR GRADIENT, ANIMATIONS & COMPONENTS
+# 2. SAFE HTML RENDERER, SMOOTH CURSOR GRADIENT, TEXT ANIMATIONS & SVG ICONS
 # ==============================================================================
 def render_html(markup: str, target: Any = None) -> None:
     cleaned = "\n".join(line.strip() for line in markup.splitlines() if line.strip())
@@ -369,6 +391,10 @@ def inject_global_styles() -> None:
         from {{ opacity: 0; transform: translateY(14px); }}
         to {{ opacity: 1; transform: translateY(0); }}
     }}
+    @keyframes textRevealWave {{
+        0% {{ opacity: 0; transform: translateY(10px); letter-spacing: 0.03em; }}
+        100% {{ opacity: 1; transform: translateY(0); letter-spacing: inherit; }}
+    }}
     @keyframes scalePop {{
         from {{ opacity: 0; transform: scale(0.97); }}
         to {{ opacity: 1; transform: scale(1); }}
@@ -414,6 +440,19 @@ def inject_global_styles() -> None:
     .anim-d3 {{ animation: fadeSlideUp 0.48s ease-out 0.19s both; }}
     .anim-d4 {{ animation: fadeSlideUp 0.48s ease-out 0.26s both; }}
 
+    .text-anim {{
+        display: inline-block;
+        animation: textRevealWave 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }}
+    .text-shimmer-inline {{
+        background: linear-gradient(100deg, #7E0D0D 0%, #AA1313 42%, #D46A6A 56%, #AA1313 78%, #7E0D0D 100%);
+        background-size: 220% auto;
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+        animation: shineSweep 6.5s linear infinite;
+    }}
+
     .roll-num {{
         display: inline-block;
         animation: rollNumberIn 0.72s cubic-bezier(0.16, 1, 0.3, 1) both;
@@ -425,7 +464,7 @@ def inject_global_styles() -> None:
         border-radius: 16px;
         padding: 0.65rem 0.85rem 0.4rem 0.85rem;
         box-shadow: 0 6px 20px rgba(170, 19, 19, 0.05);
-        margin-bottom: 0.65rem;
+        margin-bottom: 0.55rem;
         animation: chartSlideWipe 0.68s cubic-bezier(0.22, 1, 0.36, 1) both;
         transition: box-shadow 0.22s ease, border-color 0.22s ease;
     }}
@@ -482,6 +521,7 @@ def inject_global_styles() -> None:
         text-transform: uppercase;
         color: #FFFFFF;
         margin-bottom: 0.85rem;
+        animation: textRevealWave 0.5s ease-out both;
     }}
     .hero-title-shine {{
         font-family: 'Plus Jakarta Sans', sans-serif !important;
@@ -506,6 +546,7 @@ def inject_global_styles() -> None:
         color: #FFF2F2;
         margin: 0 0 0.65rem 0;
         text-shadow: 0 2px 12px rgba(90, 8, 8, 0.28);
+        animation: textRevealWave 0.62s ease-out both;
     }}
     .hero-desc {{
         font-size: 0.97rem;
@@ -513,6 +554,7 @@ def inject_global_styles() -> None:
         color: rgba(255, 255, 255, 0.93);
         max-width: 600px;
         margin: 0;
+        animation: textRevealWave 0.74s ease-out both;
     }}
     .hero-visual {{
         flex: 0 0 270px;
@@ -537,9 +579,9 @@ def inject_global_styles() -> None:
         margin-bottom: 0.22rem;
     }}
     .section-icon-badge {{
-        width: 34px;
-        height: 34px;
-        border-radius: 10px;
+        width: 36px;
+        height: 36px;
+        border-radius: 11px;
         background: {BLUSH_BG};
         border: 1px solid {BORDER_SOFT};
         display: inline-flex;
@@ -554,6 +596,7 @@ def inject_global_styles() -> None:
         text-transform: uppercase;
         color: {PRIMARY_RED};
         margin-bottom: 0.15rem;
+        animation: textRevealWave 0.45s ease-out both;
     }}
     .section-title-grad {{
         font-family: 'Plus Jakarta Sans', sans-serif;
@@ -574,6 +617,29 @@ def inject_global_styles() -> None:
         color: {TEXT_SECONDARY};
         margin: 0;
         line-height: 1.5;
+        animation: textRevealWave 0.6s ease-out both;
+    }}
+
+    /* Inline Red Takeaway Strip directly beneath every chart */
+    .chart-takeaway-inline {{
+        background: linear-gradient(90deg, #FFF5F5 0%, #FFEBEB 100%);
+        border: 1px solid {BORDER_SOFT};
+        border-left: 4px solid {PRIMARY_RED};
+        border-radius: 10px;
+        padding: 0.62rem 0.9rem;
+        margin: 0.25rem 0 0.45rem 0;
+        font-size: 0.86rem;
+        line-height: 1.48;
+        color: {TEXT_PRIMARY};
+        animation: textRevealWave 0.5s ease-out both;
+    }}
+    .chart-takeaway-label {{
+        color: {PRIMARY_RED};
+        font-weight: 700;
+        text-transform: uppercase;
+        font-size: 0.75rem;
+        letter-spacing: 0.5px;
+        margin-right: 0.35rem;
     }}
 
     .med-card {{
@@ -778,6 +844,90 @@ def inject_global_styles() -> None:
         margin-bottom: 0.5rem;
     }}
 
+    /* Field micro-label with inline SVG icon (Page 4) */
+    .field-icon-label {{
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 0.84rem;
+        font-weight: 600;
+        color: {TEXT_PRIMARY};
+        margin-top: 0.35rem;
+        margin-bottom: -0.35rem;
+        animation: textRevealWave 0.45s ease-out both;
+    }}
+
+    /* Preset styling: Low = soft red, Moderate = standard red, High = dark red */
+    .preset-low button {{
+        background: linear-gradient(135deg, #FFE6E6 0%, #FFCACA 100%) !important;
+        border: 1.5px solid #E58C8C !important;
+        color: #7E0D0D !important;
+        font-weight: 700 !important;
+    }}
+    .preset-low button:hover {{
+        background: linear-gradient(135deg, #FFD4D4 0%, #F7B2B2 100%) !important;
+        border-color: #AA1313 !important;
+    }}
+    .preset-mod button {{
+        background: linear-gradient(135deg, #C82323 0%, #AA1313 100%) !important;
+        border: 1.5px solid #AA1313 !important;
+        color: #FFFFFF !important;
+        font-weight: 700 !important;
+    }}
+    .preset-mod button:hover {{
+        background: linear-gradient(135deg, #B51818 0%, #920E0E 100%) !important;
+    }}
+    .preset-high button {{
+        background: linear-gradient(135deg, #7E0D0D 0%, #4E0505 100%) !important;
+        border: 1.5px solid #4E0505 !important;
+        color: #FFFFFF !important;
+        font-weight: 700 !important;
+    }}
+    .preset-high button:hover {{
+        background: linear-gradient(135deg, #640808 0%, #380303 100%) !important;
+    }}
+
+    /* Eye-catching primary Estimate button */
+    div[data-testid="stFormSubmitButton"] > button[kind="primary"] {{
+        background: linear-gradient(115deg, #7E0D0D 0%, #AA1313 45%, #D13B3B 70%, #AA1313 100%) !important;
+        background-size: 220% auto !important;
+        animation: shineSweep 4.5s linear infinite !important;
+        border: 2px solid #7E0D0D !important;
+        color: #FFFFFF !important;
+        font-family: 'Plus Jakarta Sans', sans-serif !important;
+        font-size: 1.02rem !important;
+        font-weight: 800 !important;
+        letter-spacing: 0.02em !important;
+        padding: 0.72rem 1.4rem !important;
+        border-radius: 12px !important;
+        box-shadow: 0 10px 24px rgba(170, 19, 19, 0.30) !important;
+    }}
+    div[data-testid="stFormSubmitButton"] > button[kind="primary"]:hover {{
+        transform: translateY(-2px) scale(1.008) !important;
+        box-shadow: 0 14px 30px rgba(170, 19, 19, 0.42) !important;
+    }}
+
+    /* Individual Risk Result Card (Trading/Health Card style) */
+    .patient-result-card {{
+        background: #FFFFFF;
+        border-radius: 18px;
+        padding: 1.4rem 1.55rem;
+        margin: 0.75rem 0 1.1rem 0;
+        box-shadow: 0 12px 30px rgba(45, 22, 18, 0.10);
+        animation: scalePop 0.42s ease-out both;
+    }}
+    .top-driver-tile {{
+        background: #FFFFFF;
+        border: 1px solid #E5E7EB;
+        border-radius: 12px;
+        padding: 0.8rem 0.9rem;
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        box-shadow: 0 3px 10px rgba(0, 0, 0, 0.04);
+        height: 100%;
+    }}
+
     .ss-table-wrap {{
         background: #FFFFFF;
         border: 1px solid {BORDER_SOFT};
@@ -865,17 +1015,17 @@ def inject_global_styles() -> None:
         animation: fadeSlideUp 0.4s ease-out both;
     }}
     .medical-warning-box {{
-        background: linear-gradient(135deg, #FFF0F0 0%, #FDE2E2 100%);
-        border: 2px solid #AA1313;
-        border-left: 8px solid #7E0D0D;
-        border-radius: 14px;
-        padding: 1.1rem 1.35rem;
-        color: #630A0A;
-        margin: 1rem 0 0.5rem 0;
-        box-shadow: 0 8px 20px rgba(170, 19, 19, 0.14);
+        background: linear-gradient(135deg, #FFE4E4 0%, #FECACA 100%);
+        border: 2.5px solid #991B1B;
+        border-left: 10px solid #7E0D0D;
+        border-radius: 16px;
+        padding: 1.25rem 1.45rem;
+        color: #5C0707;
+        margin: 1.1rem 0 0.6rem 0;
+        box-shadow: 0 10px 24px rgba(153, 27, 27, 0.22);
         display: flex;
-        align-items: flex-start;
-        gap: 0.95rem;
+        align-items: center;
+        gap: 1.1rem;
         animation: scalePop 0.38s ease-out both;
     }}
     .split-badge {{
@@ -891,12 +1041,6 @@ def inject_global_styles() -> None:
     .split-cv {{ background: #FEF2F2; color: {PRIMARY_RED}; border: 1px solid {BORDER_SOFT}; }}
     .split-oof {{ background: #FFFBEB; color: #B45309; border: 1px solid #FDE68A; }}
     .split-test {{ background: #ECFDF5; color: #0F766E; border: 1px solid #A7F3D0; }}
-    .risk-result-banner {{
-        border-radius: 14px;
-        padding: 1.05rem 1.3rem;
-        margin-bottom: 0.95rem;
-        animation: scalePop 0.38s ease-out both;
-    }}
 
     .stButton > button[kind="primary"] {{
         background: linear-gradient(120deg, #AA1313 0%, #8C0F0F 100%);
@@ -1018,76 +1162,92 @@ def get_brain_hero_svg() -> str:
     )
 
 
-def get_warning_sign_svg(size: int = 34) -> str:
+def get_brain_badge_svg(size: int = 20, stroke_color: str = "#AA1313", fill_color: str = "rgba(170,19,19,0.14)") -> str:
+    """Compact brain icon matching the hero brain motif (zero emojis)."""
     return (
-        f'<svg width="{size}" height="{size}" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Warning sign">'
-        '<path d="M12 3.2 L21.6 19.8 C22.0 20.5 21.5 21.4 20.7 21.4 H3.3 C2.5 21.4 2.0 20.5 2.4 19.8 L12 3.2 Z" fill="#FEE2E2" stroke="#AA1313" stroke-width="2.1" stroke-linejoin="round"/>'
-        '<path d="M12 9 V14.2" stroke="#AA1313" stroke-width="2.3" stroke-linecap="round"/>'
-        '<circle cx="12" cy="17.5" r="1.35" fill="#AA1313"/>'
+        f'<svg width="{size}" height="{size}" viewBox="0 0 28 24" fill="none" xmlns="http://www.w3.org/2000/svg">'
+        f'<path d="M13.5 4 C10.5 3.3 7.3 4.3 6 6.7 C4.2 7.2 3 9 3.5 11.1 C2.5 12.7 3 15.2 5 16.5 C5 18.6 7 20.1 9.4 19.9 C10.7 20.9 12.6 20.7 13.5 19.6 Z" fill="{fill_color}" stroke="{stroke_color}" stroke-width="1.8" stroke-linejoin="round"/>'
+        f'<path d="M14.5 4 C17.5 3.3 20.7 4.3 22 6.7 C23.8 7.2 25 9 24.5 11.1 C25.5 12.7 25 15.2 23 16.5 C23 18.6 21 20.1 18.6 19.9 C17.3 20.9 15.4 20.7 14.5 19.6 Z" fill="{fill_color}" stroke="{stroke_color}" stroke-width="1.8" stroke-linejoin="round"/>'
+        f'<path d="M8.5 9.5 C10 9.2 11.2 10.2 11 11.8 M19.5 9.5 C18 9.2 16.8 10.2 17 11.8 M14 4 V21" stroke="{stroke_color}" stroke-width="1.5" stroke-linecap="round"/>'
         '</svg>'
     )
 
 
-def get_subheading_icon_svg(kind: str) -> str:
-    if kind == "filter":
+def get_mood_brain_svg(mood: str, size: int = 58) -> str:
+    """Brain character face expressing High (worried/sad), Moderate (alert/neutral), or Low (wide smile)."""
+    if mood == "high":
+        # Worried / sad brain face
         return (
-            '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">'
-            '<path d="M3 5 H21 L14 13 V19 L10 21 V13 L3 5 Z" stroke="#AA1313" stroke-width="2" stroke-linejoin="round"/>'
+            f'<svg width="{size}" height="{size}" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">'
+            '<path d="M31 11 C22 9 13 12 10 18 C5.5 19.5 3 24 4.5 29 C2 33 3.5 39 8 42 C8 47 13 51 19 50.5 C22 53 27 52.5 31 50 Z" fill="#FEE2E2" stroke="#991B1B" stroke-width="2.4" stroke-linejoin="round"/>'
+            '<path d="M33 11 C42 9 51 12 54 18 C58.5 19.5 61 24 59.5 29 C62 33 60.5 39 56 42 C56 47 51 51 45 50.5 C42 53 37 52.5 33 50 Z" fill="#FECACA" stroke="#991B1B" stroke-width="2.4" stroke-linejoin="round"/>'
+            '<line x1="32" y1="11" x2="32" y2="57" stroke="#991B1B" stroke-width="2.2"/>'
+            '<circle cx="24" cy="29" r="2.6" fill="#7F1D1D"/><circle cx="40" cy="29" r="2.6" fill="#7F1D1D"/>'
+            '<path d="M20 24 L26 26 M44 24 L38 26" stroke="#7F1D1D" stroke-width="2" stroke-linecap="round"/>'
+            '<path d="M26 39 Q32 34 38 39" stroke="#7F1D1D" stroke-width="2.4" stroke-linecap="round" fill="none"/>'
             '</svg>'
         )
-    if kind == "summary":
+    if mood == "moderate":
+        # Alert / cautious brain face
         return (
-            '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">'
-            '<rect x="3" y="4" width="8" height="7" rx="1.5" stroke="#AA1313" stroke-width="2"/>'
-            '<rect x="13" y="4" width="8" height="7" rx="1.5" stroke="#722410" stroke-width="2"/>'
-            '<rect x="3" y="13" width="8" height="7" rx="1.5" stroke="#722410" stroke-width="2"/>'
-            '<rect x="13" y="13" width="8" height="7" rx="1.5" stroke="#AA1313" stroke-width="2"/>'
+            f'<svg width="{size}" height="{size}" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">'
+            '<path d="M31 11 C22 9 13 12 10 18 C5.5 19.5 3 24 4.5 29 C2 33 3.5 39 8 42 C8 47 13 51 19 50.5 C22 53 27 52.5 31 50 Z" fill="#FEF3C7" stroke="#B45309" stroke-width="2.4" stroke-linejoin="round"/>'
+            '<path d="M33 11 C42 9 51 12 54 18 C58.5 19.5 61 24 59.5 29 C62 33 60.5 39 56 42 C56 47 51 51 45 50.5 C42 53 37 52.5 33 50 Z" fill="#FDE68A" stroke="#B45309" stroke-width="2.4" stroke-linejoin="round"/>'
+            '<line x1="32" y1="11" x2="32" y2="57" stroke="#B45309" stroke-width="2.2"/>'
+            '<circle cx="24" cy="29" r="2.5" fill="#92400E"/><circle cx="40" cy="29" r="2.5" fill="#92400E"/>'
+            '<line x1="26" y1="37" x2="38" y2="37" stroke="#92400E" stroke-width="2.4" stroke-linecap="round"/>'
             '</svg>'
         )
-    if kind == "signals":
-        return (
-            '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">'
-            '<path d="M3 13 H6.5 L9 7 L13 17 L15.5 11 H21" stroke="#AA1313" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>'
-            '</svg>'
-        )
-    if kind == "journey":
-        return (
-            '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">'
-            '<circle cx="5" cy="12" r="2.5" stroke="#AA1313" stroke-width="2"/>'
-            '<circle cx="12" cy="12" r="2.5" stroke="#722410" stroke-width="2"/>'
-            '<circle cx="19" cy="12" r="2.5" stroke="#AA1313" stroke-width="2"/>'
-            '<path d="M7.5 12 H9.5 M14.5 12 H16.5" stroke="#AA1313" stroke-width="2" stroke-linecap="round"/>'
-            '</svg>'
-        )
-    if kind == "benchmark":
-        return (
-            '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">'
-            '<rect x="4" y="4" width="16" height="16" rx="2.5" stroke="#AA1313" stroke-width="2"/>'
-            '<path d="M4 10 H20 M10 10 V20" stroke="#722410" stroke-width="1.8"/>'
-            '</svg>'
-        )
-    if kind == "threshold":
-        return (
-            '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">'
-            '<path d="M4 16 H20 M12 4 V20 M8 8 L12 4 L16 8" stroke="#AA1313" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'
-            '</svg>'
-        )
-    if kind == "test":
-        return (
-            '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">'
-            '<path d="M9 3 H15 M10 3 V8.5 L5.5 16.5 C4.9 17.6 5.7 19 7 19 H17 C18.3 19 19.1 17.6 18.5 16.5 L14 8.5 V3" stroke="#AA1313" stroke-width="2" stroke-linejoin="round"/>'
-            '</svg>'
-        )
-    if kind == "shap":
-        return (
-            '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">'
-            '<circle cx="11" cy="11" r="6.5" stroke="#AA1313" stroke-width="2"/>'
-            '<path d="M16 16 L21 21" stroke="#722410" stroke-width="2.2" stroke-linecap="round"/>'
-            '</svg>'
-        )
+    # Low risk: wide cheerful smile
     return (
-        '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">'
-        '<path d="M5 19 V12 M12 19 V6 M19 19 V10" stroke="#AA1313" stroke-width="2.4" stroke-linecap="round"/>'
+        f'<svg width="{size}" height="{size}" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">'
+        '<path d="M31 11 C22 9 13 12 10 18 C5.5 19.5 3 24 4.5 29 C2 33 3.5 39 8 42 C8 47 13 51 19 50.5 C22 53 27 52.5 31 50 Z" fill="#D1FAE5" stroke="#047857" stroke-width="2.4" stroke-linejoin="round"/>'
+        '<path d="M33 11 C42 9 51 12 54 18 C58.5 19.5 61 24 59.5 29 C62 33 60.5 39 56 42 C56 47 51 51 45 50.5 C42 53 37 52.5 33 50 Z" fill="#A7F3D0" stroke="#047857" stroke-width="2.4" stroke-linejoin="round"/>'
+        '<line x1="32" y1="11" x2="32" y2="57" stroke="#047857" stroke-width="2.2"/>'
+        '<circle cx="24" cy="28" r="2.5" fill="#065F46"/><circle cx="40" cy="28" r="2.5" fill="#065F46"/>'
+        '<path d="M23 35 Q32 44 41 35 Z" fill="#065F46"/>'
+        '</svg>'
+    )
+
+
+def get_factor_icon_svg(var_name: str, size: int = 24) -> str:
+    """Small medical icon per clinical driver (age, glucose, hypertension, etc.)."""
+    if var_name == "age":
+        return (
+            f'<svg width="{size}" height="{size}" viewBox="0 0 24 24" fill="none">'
+            '<circle cx="12" cy="12" r="9" stroke="#AA1313" stroke-width="2"/>'
+            '<path d="M12 7 V12 L15.5 14" stroke="#AA1313" stroke-width="2" stroke-linecap="round"/>'
+            '</svg>'
+        )
+    if var_name == "avg_glucose_level":
+        return (
+            f'<svg width="{size}" height="{size}" viewBox="0 0 24 24" fill="none">'
+            '<path d="M12 3 C12 3 6 10 6 14.2 C6 17.6 8.7 20.3 12 20.3 C15.3 20.3 18 17.6 18 14.2 C18 10 12 3 12 3 Z" stroke="#AA1313" stroke-width="2"/>'
+            '<path d="M12 11 V17 M9 14 H15" stroke="#AA1313" stroke-width="2" stroke-linecap="round"/>'
+            '</svg>'
+        )
+    if var_name in ("hypertension", "heart_disease"):
+        return (
+            f'<svg width="{size}" height="{size}" viewBox="0 0 24 24" fill="none">'
+            '<path d="M12 20 C12 20 4 14.8 4 9.2 C4 6.5 6.1 4.5 8.6 4.5 C10.2 4.5 11.4 5.3 12 6.5 C12.6 5.3 13.8 4.5 15.4 4.5 C17.9 4.5 20 6.5 20 9.2 C20 14.8 12 20 12 20 Z" stroke="#AA1313" stroke-width="2"/>'
+            '</svg>'
+        )
+    if var_name == "smoking_status":
+        return (
+            f'<svg width="{size}" height="{size}" viewBox="0 0 24 24" fill="none">'
+            '<rect x="3" y="14" width="14" height="4" rx="1" stroke="#AA1313" stroke-width="1.8"/>'
+            '<path d="M19 14 V18 M17 10 C17 8 19 8 19 6 C19 4.5 20.5 4.5 20.5 3" stroke="#722410" stroke-width="1.8" stroke-linecap="round"/>'
+            '</svg>'
+        )
+    return get_brain_badge_svg(size=size)
+
+
+def get_warning_sign_svg(size: int = 44) -> str:
+    return (
+        f'<svg width="{size}" height="{size}" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Warning sign">'
+        '<path d="M12 2.8 L22 20.2 C22.4 20.9 21.9 21.8 21.1 21.8 H2.9 C2.1 21.8 1.6 20.9 2.0 20.2 L12 2.8 Z" fill="#DC2626" stroke="#7E0D0D" stroke-width="2" stroke-linejoin="round"/>'
+        '<path d="M12 8.6 V14.2" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round"/>'
+        '<circle cx="12" cy="17.6" r="1.4" fill="#FFFFFF"/>'
         '</svg>'
     )
 
@@ -1153,18 +1313,27 @@ def get_white_icon_svg(kind: str, size: int = 30) -> str:
     )
 
 
-def render_section_heading(title: str, subtitle: str = "", eyebrow: str = "", icon_kind: str = "dive") -> None:
+def render_section_heading(title: str, subtitle: str = "", eyebrow: str = "") -> None:
     eyebrow_html = f'<div class="section-eyebrow">{html_lib.escape(eyebrow)}</div>' if eyebrow else ""
     sub_html = f'<p class="section-sub">{html_lib.escape(subtitle)}</p>' if subtitle else ""
-    icon_svg = get_subheading_icon_svg(icon_kind)
+    brain_svg = get_brain_badge_svg(size=20)
     render_html(
         f'<div class="section-heading-wrap">'
         f'{eyebrow_html}'
         f'<div class="section-title-row">'
-        f'<span class="section-icon-badge">{icon_svg}</span>'
+        f'<span class="section-icon-badge">{brain_svg}</span>'
         f'<div class="section-title-grad">{html_lib.escape(title)}</div>'
         f'</div>'
         f'{sub_html}</div>'
+    )
+
+
+def render_field_icon_label(text: str, icon_kind: str) -> None:
+    render_html(
+        f'<div class="field-icon-label">'
+        f'{get_factor_icon_svg(icon_kind, size=17)}'
+        f'<span>{html_lib.escape(text)}</span>'
+        f'</div>'
     )
 
 
@@ -1275,10 +1444,22 @@ def render_chart_card(fig: go.Figure, target: Any = None, height: int = 370, sho
     dest.plotly_chart(fig, use_container_width=True)
 
 
-def render_short_interpretation(takeaway: str, detail: str, label: str = "Quick Chart Takeaway") -> None:
-    with st.expander(label, expanded=False):
-        st.markdown(f"**What stands out:** {takeaway}")
-        st.markdown(f"**Why it matters:** {detail}")
+def render_chart_note_and_guide(
+    short_note: str,
+    how_to_read: str,
+    detailed_insight: str,
+    guide_label: str = "How to Read This Chart & Detailed Notes",
+) -> None:
+    """Always display a prominent red takeaway directly under the chart, plus an expandable reading guide."""
+    render_html(
+        f'<div class="chart-takeaway-inline">'
+        f'<span class="chart-takeaway-label">Takeaway</span>'
+        f'<span class="text-anim">{html_lib.escape(short_note)}</span>'
+        f'</div>'
+    )
+    with st.expander(guide_label, expanded=False):
+        st.markdown(f"**How to read this chart:** {how_to_read}")
+        st.markdown(f"**Detailed finding:** {detailed_insight}")
 
 
 def encode_image_b64(path: Path) -> Optional[str]:
@@ -1388,7 +1569,7 @@ def load_trained_pipeline() -> Tuple[Optional[Any], Optional[str]]:
 
 
 # ==============================================================================
-# 4. METRIC, COLUMN-INSPECTION & SHAP HELPERS
+# 4. METRIC, COLUMN-INSPECTION, SHAP & PNG RESULT CARD HELPERS
 # ==============================================================================
 def find_column(df: pd.DataFrame, candidates: List[str]) -> Optional[str]:
     lower_map = {str(c).strip().lower(): c for c in df.columns}
@@ -1517,6 +1698,27 @@ def prettify_feature_name(feat_name: str) -> str:
     return pretty_map.get(feat_name, feat_name.replace("_", " ").title())
 
 
+def format_driver_display(feat_name: str, shap_val: float, x_in: pd.DataFrame) -> Tuple[str, str]:
+    """Build concise label + value string for top SHAP driver tiles and PNG card."""
+    var = map_feature_to_variable(feat_name)
+    sign = "+" if shap_val >= 0 else ""
+    if feat_name == "age":
+        val_txt = f"Age {int(round(float(x_in['age'].iloc[0])))} ({sign}{shap_val:.2f})"
+    elif feat_name == "avg_glucose_level":
+        val_txt = f"Glucose {float(x_in['avg_glucose_level'].iloc[0]):.1f} ({sign}{shap_val:.2f})"
+    elif feat_name == "bmi":
+        bmi_v = x_in["bmi"].iloc[0]
+        b_str = "Auto" if pd.isna(bmi_v) else f"{float(bmi_v):.1f}"
+        val_txt = f"BMI {b_str} ({sign}{shap_val:.2f})"
+    elif var == "hypertension":
+        val_txt = f"Hypertension ({sign}{shap_val:.2f})"
+    elif var == "heart_disease":
+        val_txt = f"Heart Disease ({sign}{shap_val:.2f})"
+    else:
+        val_txt = f"{prettify_feature_name(feat_name)} ({sign}{shap_val:.2f})"
+    return var, val_txt
+
+
 def prepare_background_data(
     artifacts: Dict[str, Any], df_clean: Optional[pd.DataFrame], max_rows: int = 250
 ) -> Optional[pd.DataFrame]:
@@ -1598,6 +1800,106 @@ def get_threshold_values(metadata: Optional[Dict[str, Any]]) -> Tuple[Optional[f
     thr_act = float(metadata["threshold_active"]) if metadata.get("threshold_active") is not None else (thr_f2 or thr_y)
     crit = str(metadata.get("threshold_criterion", "f2")).upper()
     return thr_act, thr_f2, thr_y, crit
+
+
+def generate_result_card_png(
+    prob: float,
+    thr_used: float,
+    risk_tier: str,
+    tier_label: str,
+    top_3_labels: List[str],
+    other_share_pct: Optional[float],
+    warning_text: str,
+) -> bytes:
+    """Render a clean health/trading-style PNG result card with mood brain, top 3 drivers, and warning banner."""
+    theme_map = {
+        "high": ("#7F1D1D", "#DC2626", "#FEF2F2", "#FECACA"),
+        "moderate": ("#92400E", "#F59E0B", "#FFFBEB", "#FDE68A"),
+        "low": ("#065F46", "#108981", "#ECFDF5", "#A7F3D0"),
+    }
+    dark_c, main_c, soft_c, border_c = theme_map.get(risk_tier, theme_map["moderate"])
+
+    fig, ax = plt.subplots(figsize=(8.6, 5.1), dpi=180)
+    ax.set_xlim(0, 100)
+    ax.set_ylim(0, 100)
+    ax.axis("off")
+    fig.patch.set_facecolor("#F8F9FB")
+
+    # Outer card container
+    outer = FancyBboxPatch(
+        (2.5, 3), 95, 94,
+        boxstyle="round,pad=0.6,rounding_size=4.5",
+        facecolor="#FFFFFF", edgecolor=border_c, linewidth=2.2,
+    )
+    ax.add_patch(outer)
+
+    # Top header banner colored by risk tier (High = dark red, Moderate = yellow/amber, Low = green)
+    header = FancyBboxPatch(
+        (2.5, 73), 95, 24,
+        boxstyle="round,pad=0.6,rounding_size=4.5",
+        facecolor=dark_c, edgecolor=dark_c, linewidth=1.5,
+    )
+    ax.add_patch(header)
+
+    ax.text(6.5, 90.5, "STROKESCOPE  |  INDIVIDUAL RISK CARD", fontsize=8.5, fontweight="bold", color="#FFFFFF", alpha=0.88)
+    ax.text(6.5, 81.5, f"Risk score {prob:.2f} ({prob*100:.1f}%)  -  {tier_label}", fontsize=12.2, fontweight="bold", color="#FFFFFF")
+    ax.text(6.5, 75.5, f"Screening cutoff: {thr_used:.2f} ({thr_used*100:.0f}%)", fontsize=8.8, color="#FFFFFF", alpha=0.92)
+
+    # Mood brain badge on right of header
+    mood_circle = plt.Circle((88.5, 85), 6.2, facecolor=soft_c, edgecolor="#FFFFFF", linewidth=1.8)
+    ax.add_patch(mood_circle)
+    ax.plot([88.5, 88.5], [80.5, 89.5], color=dark_c, linewidth=1.4)
+    if risk_tier == "high":
+        ax.plot([85.8, 87.2], [86.8, 86.2], color=dark_c, linewidth=1.5)
+        ax.plot([89.8, 91.2], [86.2, 86.8], color=dark_c, linewidth=1.5)
+        ax.plot([86.5, 88.5, 90.5], [82.5, 84.0, 82.5], color=dark_c, linewidth=1.8)
+    elif risk_tier == "moderate":
+        ax.plot([86.5, 90.5], [83.2, 83.2], color=dark_c, linewidth=1.8)
+    else:
+        ax.plot([86.2, 88.5, 90.8], [84.2, 81.8, 84.2], color=dark_c, linewidth=1.8)
+
+    # Top 3 SHAP factors section
+    ax.text(6.5, 66.5, "Top 3 SHAP Drivers for This Patient", fontsize=10.2, fontweight="bold", color=dark_c)
+
+    tile_y = [55.5, 45.5, 35.5]
+    for idx, label_txt in enumerate(top_3_labels[:3]):
+        tile = FancyBboxPatch(
+            (6.5, tile_y[idx]), 87, 7.8,
+            boxstyle="round,pad=0.3,rounding_size=2.0",
+            facecolor=soft_c, edgecolor=border_c, linewidth=1.1,
+        )
+        ax.add_patch(tile)
+        tag_code = ["AGE", "GLC", "HYP"][idx] if idx < 3 else "FTR"
+        ax.text(9.0, tile_y[idx] + 3.1, f"[{tag_code}]", fontsize=8.3, fontweight="bold", color=dark_c)
+        ax.text(16.5, tile_y[idx] + 3.1, label_txt, fontsize=9.3, fontweight="bold", color="#1F2937")
+
+    other_txt = (
+        f"Note: Other factors account for only {other_share_pct:.1f}% of total impact."
+        if other_share_pct is not None
+        else "Note: Remaining factors contribute smaller individual shifts."
+    )
+    ax.text(6.5, 29.8, other_txt, fontsize=8.6, style="italic", color="#4B5563")
+
+    # Prominent warning sign banner at bottom of card
+    warn_box = FancyBboxPatch(
+        (6.5, 7.0), 87, 19.0,
+        boxstyle="round,pad=0.4,rounding_size=2.5",
+        facecolor="#FEE2E2", edgecolor="#991B1B", linewidth=2.0,
+    )
+    ax.add_patch(warn_box)
+    tri = plt.Polygon([[10.5, 12.2], [14.0, 21.2], [17.5, 12.2]], closed=True, facecolor="#DC2626", edgecolor="#7F1D1D", linewidth=1.4)
+    ax.add_patch(tri)
+    ax.text(14.0, 14.3, "!", fontsize=10.5, fontweight="bold", color="#FFFFFF", ha="center", va="center")
+    ax.text(20.5, 19.8, "WARNING: SCREENING TOOL ONLY", fontsize=9.3, fontweight="bold", color="#7F1D1D")
+    wrapped_warn = warning_text[:138] + ("..." if len(warning_text) > 138 else "")
+    ax.text(20.5, 13.0, wrapped_warn, fontsize=7.9, color="#7F1D1D")
+
+    buf = io.BytesIO()
+    plt.tight_layout(pad=0.2)
+    fig.savefig(buf, format="png", dpi=180, bbox_inches="tight", facecolor="#F8F9FB")
+    plt.close(fig)
+    buf.seek(0)
+    return buf.getvalue()
 
 
 # ==============================================================================
@@ -1686,7 +1988,7 @@ def render_page_data_overview(df: Optional[pd.DataFrame], data_err: Optional[str
             f'<div class="awareness-box anim-d1">'
             f'<div class="section-eyebrow">{html_lib.escape(CONTENT["p1_awareness_eyebrow"])}</div>'
             f'<div class="section-title-grad" style="font-size:1.6rem;margin-bottom:0.55rem;">{html_lib.escape(CONTENT["p1_awareness_title"])}</div>'
-            f'<p style="font-size:0.95rem;line-height:1.68;color:{TEXT_PRIMARY};margin:0 0 1rem 0;">{html_lib.escape(CONTENT["p1_awareness_body"])}</p>'
+            f'<p class="text-anim" style="font-size:0.95rem;line-height:1.68;color:{TEXT_PRIMARY};margin:0 0 1rem 0;">{html_lib.escape(CONTENT["p1_awareness_body"])}</p>'
             f'<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">'
             f'<span class="ss-badge ss-badge-red">5,109 Clean Records</span>'
             f'<span class="ss-badge ss-badge-amber">10 Clinical Predictors</span>'
@@ -1710,10 +2012,10 @@ def render_page_data_overview(df: Optional[pd.DataFrame], data_err: Optional[str
 
     col_data, col_ref = st.columns([1.15, 1], gap="large")
     with col_data:
-        render_section_heading("Dataset Overview & Preview", eyebrow="SOURCE & RECORDS", icon_kind="benchmark")
+        render_section_heading("Dataset Overview & Preview", eyebrow="SOURCE & RECORDS")
         render_html(
             f'<div class="med-card" style="padding:1.05rem 1.25rem;margin-bottom:0.75rem;">'
-            f'<p style="font-size:0.89rem;line-height:1.58;color:{TEXT_PRIMARY};margin:0 0 0.85rem 0;">'
+            f'<p class="text-anim" style="font-size:0.89rem;line-height:1.58;color:{TEXT_PRIMARY};margin:0 0 0.85rem 0;">'
             f'{html_lib.escape(CONTENT["p1_dataset_context"])}'
             f'</p>'
             f'<a class="kaggle-btn" href="{KAGGLE_URL}" target="_blank" rel="noopener noreferrer">'
@@ -1737,7 +2039,7 @@ def render_page_data_overview(df: Optional[pd.DataFrame], data_err: Optional[str
         render_styled_table(prev_df.head(50), badge_cols=["stroke"], max_height=340, float_decimals=1)
 
     with col_ref:
-        render_section_heading("Clinical Reference", eyebrow="VARIABLE DICTIONARY", icon_kind="journey")
+        render_section_heading("Clinical Reference", eyebrow="VARIABLE DICTIONARY")
         st.caption("Plain-English guide to each column in the cleaned dataset.")
         dict_df = pd.DataFrame(
             [
@@ -1760,7 +2062,7 @@ def render_page_data_overview(df: Optional[pd.DataFrame], data_err: Optional[str
 
     st.markdown("<div style='height:0.65rem;'></div>", unsafe_allow_html=True)
 
-    render_section_heading(CONTENT["p1_cleaning_title"], CONTENT["p1_cleaning_sub"], eyebrow="DATA QUALITY PIPELINE", icon_kind="journey")
+    render_section_heading(CONTENT["p1_cleaning_title"], CONTENT["p1_cleaning_sub"], eyebrow="DATA QUALITY PIPELINE")
     steps = CONTENT["p1_cleaning_steps"]
     st.session_state.setdefault("cleaning_step_idx", 0)
     st.session_state.setdefault("clean_slider_widget", st.session_state["cleaning_step_idx"])
@@ -1812,13 +2114,13 @@ def render_page_data_overview(df: Optional[pd.DataFrame], data_err: Optional[str
         f'<div class="stage-spotlight">'
         f'<span class="stage-pill">Step {cur["step"]} of 0{len(steps)}</span>'
         f'<div style="font-family:Plus Jakarta Sans,sans-serif;font-size:1.22rem;font-weight:700;color:{TEXT_PRIMARY};margin-bottom:0.25rem;">'
-        f'{html_lib.escape(cur["title"])}: <span style="color:{PRIMARY_RED};">{html_lib.escape(cur["highlight"])}</span>'
+        f'{html_lib.escape(cur["title"])}: <span class="text-shimmer-inline">{html_lib.escape(cur["highlight"])}</span>'
         f'</div>'
-        f'<p style="font-size:0.92rem;color:{TEXT_SECONDARY};margin:0;line-height:1.55;">{html_lib.escape(cur["detail"])}</p>'
+        f'<p class="text-anim" style="font-size:0.92rem;color:{TEXT_SECONDARY};margin:0;line-height:1.55;">{html_lib.escape(cur["detail"])}</p>'
         f'</div>'
     )
 
-    render_section_heading(CONTENT["p1_knn_title"], eyebrow="IMPUTATION BENCHMARK", icon_kind="dive")
+    render_section_heading(CONTENT["p1_knn_title"], eyebrow="IMPUTATION BENCHMARK")
     rmse_df = load_imputation_rmse()
     c_bar, c_txt = st.columns([1.45, 1], gap="large")
     plot_rmse = rmse_df.sort_values("RMSE", ascending=False).reset_index(drop=True)
@@ -1853,7 +2155,7 @@ def render_page_data_overview(df: Optional[pd.DataFrame], data_err: Optional[str
             f'<div style="font-size:0.78rem;font-weight:700;color:{PRIMARY_RED};text-transform:uppercase;letter-spacing:0.6px;margin-bottom:0.35rem;">Takeaway</div>'
             f'<div style="font-family:Plus Jakarta Sans,sans-serif;font-size:1.15rem;font-weight:700;color:{TEXT_PRIMARY};margin-bottom:0.45rem;">'
             f'KNN (k=10) Wins with RMSE <span class="roll-num">{min_rmse:.3f}</span></div>'
-            f'<p style="font-size:0.9rem;line-height:1.6;color:{TEXT_SECONDARY};margin:0;">{html_lib.escape(CONTENT["p1_knn_summary"])}</p>'
+            f'<p class="text-anim" style="font-size:0.9rem;line-height:1.6;color:{TEXT_SECONDARY};margin:0;">{html_lib.escape(CONTENT["p1_knn_summary"])}</p>'
             f'</div>'
         )
 
@@ -1862,6 +2164,11 @@ def render_page_data_overview(df: Optional[pd.DataFrame], data_err: Optional[str
 
 # ==============================================================================
 # 7. PAGE 2: EXPLORING THE PATTERNS
+# Order:
+#   1) Interactive Cohort Filter Panel
+#   2) SUMMARY (2x2 KPI cards with illustrations)
+#   3) CORE SIGNALS : Outcome Imbalance & Age Progression
+#   4) INTERACTIVE DEEP DIVE: Focused Clinical Comparisons
 # ==============================================================================
 def reset_eda_filters(smoke_defaults: List[str], work_defaults: List[str]) -> None:
     st.session_state["eda_age"] = (0, 82)
@@ -1947,25 +2254,25 @@ def render_page_eda(df: Optional[pd.DataFrame], data_err: Optional[str]) -> None
     st.session_state.setdefault("eda_smoke", all_smoke)
     st.session_state.setdefault("eda_work", all_work)
 
+    # 1) Interactive Cohort Filter Panel
     render_section_heading(
         "Interactive Cohort Filter Panel",
         "Filter patients below to update the summary cards and charts.",
         eyebrow="COHORT CONTROLS",
-        icon_kind="filter",
     )
 
     with st.container(border=True):
         g1, g2, g3 = st.columns([1.15, 1, 1.3], gap="large")
         with g1:
-            render_html(f'<div style="font-size:0.76rem;font-weight:700;color:{PRIMARY_RED};text-transform:uppercase;margin-bottom:0.35rem;">Demographics</div>')
+            render_html(f'<div class="text-anim" style="font-size:0.76rem;font-weight:700;color:{PRIMARY_RED};text-transform:uppercase;margin-bottom:0.35rem;">Demographics</div>')
             age_range = st.slider("Age Range (Years)", 0, 82, key="eda_age")
             sel_gender = st.multiselect("Gender", ["Female", "Male"], key="eda_gender")
         with g2:
-            render_html(f'<div style="font-size:0.76rem;font-weight:700;color:{PRIMARY_RED};text-transform:uppercase;margin-bottom:0.35rem;">Clinical History</div>')
+            render_html(f'<div class="text-anim" style="font-size:0.76rem;font-weight:700;color:{PRIMARY_RED};text-transform:uppercase;margin-bottom:0.35rem;">Clinical History</div>')
             sel_hyp = st.selectbox("Hypertension", ["All", "Yes (1)", "No (0)"], key="eda_hyp")
             sel_heart = st.selectbox("Heart Disease", ["All", "Yes (1)", "No (0)"], key="eda_heart")
         with g3:
-            render_html(f'<div style="font-size:0.76rem;font-weight:700;color:{PRIMARY_RED};text-transform:uppercase;margin-bottom:0.35rem;">Lifestyle & Employment</div>')
+            render_html(f'<div class="text-anim" style="font-size:0.76rem;font-weight:700;color:{PRIMARY_RED};text-transform:uppercase;margin-bottom:0.35rem;">Lifestyle & Employment</div>')
             sel_smoke = st.multiselect("Smoking Status", all_smoke, key="eda_smoke")
             sel_work = st.multiselect("Work Type", all_work, key="eda_work")
 
@@ -2007,7 +2314,8 @@ def render_page_eda(df: Optional[pd.DataFrame], data_err: Optional[str]) -> None
     g1_med = dff.loc[dff["stroke"] == 1, "avg_glucose_level"].median() if (dff["stroke"] == 1).any() else np.nan
     g0_med = dff.loc[dff["stroke"] == 0, "avg_glucose_level"].median() if (dff["stroke"] == 0).any() else np.nan
 
-    render_section_heading("SUMMARY", "Key cohort metrics at a glance.", eyebrow="COHORT HIGHLIGHTS", icon_kind="summary")
+    # 2) SUMMARY
+    render_section_heading("SUMMARY", "Key cohort metrics at a glance.", eyebrow="COHORT HIGHLIGHTS")
     takeaways = [
         (
             "imbalance",
@@ -2042,18 +2350,18 @@ def render_page_eda(df: Optional[pd.DataFrame], data_err: Optional[str]) -> None
             f'<div class="takeaway-icon">{get_white_icon_svg(ik, size=26)}</div>'
             f'<div>'
             f'<div class="takeaway-stat"><span class="roll-num">{html_lib.escape(sv_txt)}</span></div>'
-            f'<div class="takeaway-title">{html_lib.escape(tt)}</div>'
+            f'<div class="takeaway-title text-anim">{html_lib.escape(tt)}</div>'
             f'<p class="takeaway-desc">{html_lib.escape(td)}</p>'
             f'</div>'
             f'</div>',
             target=slot,
         )
 
+    # 3) CORE SIGNALS : Outcome Imbalance & Age Progression
     render_section_heading(
         "CORE SIGNALS : Outcome Imbalance & Age Progression",
         "Compare target balance on the left with age-bracket stroke rates on the right.",
         eyebrow="PRIMARY PATTERNS",
-        icon_kind="signals",
     )
     c1, c2 = st.columns([1, 1.3], gap="large")
     cls_counts = dff["stroke_label"].value_counts().reset_index()
@@ -2064,7 +2372,7 @@ def render_page_eda(df: Optional[pd.DataFrame], data_err: Optional[str]) -> None
         values="Patients",
         hole=0.62,
         color="Outcome",
-        color_discrete_map={"No Stroke": "#E2E8F0", "Stroke": PRIMARY_RED},
+        color_discrete_map={"No Stroke": SLATE_NEUTRAL, "Stroke": PRIMARY_RED},
         title="Outcome Share in Filtered Cohort",
     )
     fig_donut.update_traces(
@@ -2081,27 +2389,32 @@ def render_page_eda(df: Optional[pd.DataFrame], data_err: Optional[str]) -> None
     )
     render_chart_card(fig_donut, target=c1, height=365)
     with c1:
-        render_short_interpretation(
-            f"Stroke makes up {rate_all:.2f}% ({int(dff['stroke'].sum()):,}) of this selection.",
-            "Rare positives mean accuracy alone looks high even when stroke cases are missed.",
+        render_chart_note_and_guide(
+            short_note=f"Stroke makes up {rate_all:.2f}% ({int(dff['stroke'].sum()):,}) of this selection.",
+            how_to_read="Compare the red slice (Stroke) against the grey ring (No Stroke); the center shows the exact percentage.",
+            detailed_insight="Because stroke is a small share of the cohort, a model guessing 'No Stroke' for everyone looks accurate on paper while missing all stroke cases.",
+            guide_label="How to Read Donut Chart & Details",
         )
 
     render_chart_card(build_animated_age_progression_fig(dff), target=c2, height=365, show_legend=False)
     with c2:
-        render_short_interpretation(
-            (
-                f"Stroke prevalence climbs steadily in older groups (median {med_a1:.0f} yrs for stroke vs. {med_a0:.0f} yrs otherwise)."
-                if pd.notna(med_a1) and pd.notna(med_a0)
-                else "Use 'Play Wipe' to step through age brackets."
-            ),
-            "Age carries the strongest signal in the dataset.",
+        age_note = (
+            f"Stroke rate jumps in older age groups (median {med_a1:.0f} yrs for stroke vs. {med_a0:.0f} yrs for no stroke)."
+            if pd.notna(med_a1) and pd.notna(med_a0)
+            else "Click 'Play Wipe' to step through age brackets."
+        )
+        render_chart_note_and_guide(
+            short_note=age_note,
+            how_to_read="Each bar shows observed stroke prevalence within an age bracket from younger (<30) to older (75+); click 'Play Wipe' to animate.",
+            detailed_insight="Age drives a steep upward slope in stroke risk, making it the single strongest demographic signal in the dataset.",
+            guide_label="How to Read Age Chart & Details",
         )
 
+    # 4) INTERACTIVE DEEP DIVE: Focused Clinical Comparisons
     render_section_heading(
         "INTERACTIVE DEEP DIVE: Focused Clinical Comparisons",
         "Pick a tab to inspect metabolic distributions, comorbidities, lifestyle groups, or correlations.",
         eyebrow="FOCUSED EXPLORATION",
-        icon_kind="dive",
     )
 
     tab_met, tab_cardio, tab_life, tab_corr = st.tabs(
@@ -2117,6 +2430,8 @@ def render_page_eda(df: Optional[pd.DataFrame], data_err: Optional[str]) -> None
         )
         mcol = "avg_glucose_level" if "Glucose" in met_pick else "bmi"
         ml, mr = st.columns([1.25, 1], gap="large")
+
+        # Keep No Stroke consistently slate grey (#94A3B8) across Glucose & BMI
         fig_h = px.histogram(
             dff,
             x=mcol,
@@ -2124,7 +2439,7 @@ def render_page_eda(df: Optional[pd.DataFrame], data_err: Optional[str]) -> None
             barmode="overlay",
             histnorm="probability density",
             nbins=32,
-            color_discrete_map={"No Stroke": "#38BDF8", "Stroke": PRIMARY_RED},
+            color_discrete_map={"No Stroke": SLATE_NEUTRAL, "Stroke": PRIMARY_RED},
             opacity=0.68,
             title=f"{met_pick} Density by Outcome",
             labels={mcol: met_pick, "stroke_label": ""},
@@ -2137,7 +2452,7 @@ def render_page_eda(df: Optional[pd.DataFrame], data_err: Optional[str]) -> None
             y=mcol,
             color="stroke_label",
             box=True,
-            color_discrete_map={"No Stroke": "#6366F1", "Stroke": "#E11D48"},
+            color_discrete_map={"No Stroke": SLATE_NEUTRAL, "Stroke": "#E11D48"},
             title=f"{met_pick} Distribution Shape",
             labels={"stroke_label": "", mcol: met_pick},
         )
@@ -2145,9 +2460,16 @@ def render_page_eda(df: Optional[pd.DataFrame], data_err: Optional[str]) -> None
 
         m1 = dff.loc[dff["stroke"] == 1, mcol].median() if (dff["stroke"] == 1).any() else np.nan
         m0 = dff.loc[dff["stroke"] == 0, mcol].median() if (dff["stroke"] == 0).any() else np.nan
-        render_short_interpretation(
-            f"Stroke median is {m1:.1f} vs. {m0:.1f} for non-stroke." if pd.notna(m1) and pd.notna(m0) else "Single class in current filter.",
-            "Higher glucose levels show a noticeable stroke cluster; BMI overlaps broadly.",
+        met_short = (
+            f"Stroke median is {m1:.1f} vs. {m0:.1f} in No Stroke (No Stroke stays in grey)."
+            if pd.notna(m1) and pd.notna(m0)
+            else "Single outcome group in current filter."
+        )
+        render_chart_note_and_guide(
+            short_note=met_short,
+            how_to_read="The histogram shows where values cluster (density); the violin/box plot shows median, quartiles, and spread for each group.",
+            detailed_insight="Elevated blood glucose (>180 mg/dL) shows a clear bump among stroke patients, whereas BMI distributions overlap more closely.",
+            guide_label="How to Read Glucose/BMI Charts & Details",
         )
 
     with tab_cardio:
@@ -2177,9 +2499,11 @@ def render_page_eda(df: Optional[pd.DataFrame], data_err: Optional[str]) -> None
         fig_cm.update_traces(textposition="outside")
         fig_cm.update_xaxes(range=[0, max(float(cdf["rate_pct"].max()) * 1.35, 8.0)])
         render_chart_card(fig_cm, target=st, height=350, show_legend=False)
-        render_short_interpretation(
-            "Patients with hypertension or heart disease have much higher observed stroke rates than those without.",
-            "Comorbidities flag higher vascular risk, often alongside older age.",
+        render_chart_note_and_guide(
+            short_note="Hypertension and heart disease groups show markedly higher stroke rates than patients with neither.",
+            how_to_read="Longer bars indicate a higher percentage of patients in that cardiovascular group who had a stroke.",
+            detailed_insight="Both conditions associate with higher stroke prevalence, though sample counts in combined subgroups can be small and age also plays a role.",
+            guide_label="How to Read Comorbidity Chart & Details",
         )
 
     with tab_life:
@@ -2215,9 +2539,11 @@ def render_page_eda(df: Optional[pd.DataFrame], data_err: Optional[str]) -> None
             xaxis_range=[0, max(float(cat_df["rate_pct"].max()) * 1.35, 5.0)],
         )
         render_chart_card(fig_cat, target=st, height=345, show_legend=False)
-        render_short_interpretation(
-            "Self-employed, ever-married, and former smokers show higher raw rates; Gender and Residence differ little.",
-            "Subgroup differences partly reflect age structure rather than direct cause and effect.",
+        render_chart_note_and_guide(
+            short_note="Self-employed, ever-married, and former smokers have higher raw stroke shares than Gender or Residence.",
+            how_to_read="Compare percentages across categories; check n in parentheses to see how large each subgroup is.",
+            detailed_insight="Higher percentages in some categories partly reflect older age within those groups rather than direct causation.",
+            guide_label="How to Read Subgroup Chart & Details",
         )
 
     with tab_corr:
@@ -2250,16 +2576,18 @@ def render_page_eda(df: Optional[pd.DataFrame], data_err: Optional[str]) -> None
             with cr:
                 st.info("Not enough observed BMI rows in this slice to plot density.")
 
-        render_short_interpretation(
-            "Age correlates positively with key risk factors, and KNN imputation keeps the BMI curve intact.",
-            "Shared age trends show why multivariate modeling and SHAP are useful.",
+        render_chart_note_and_guide(
+            short_note="Age links positively with key risk markers, while KNN imputation preserves the BMI curve.",
+            how_to_read="Correlation values run from -1 to +1 (darker red = stronger positive rank link); overlapping BMI curves mean imputation kept the shape.",
+            detailed_insight="Because predictors move together with age, multivariate models and SHAP are needed to separate individual effects.",
+            guide_label="How to Read Correlation & Imputation & Details",
         )
 
     render_html("</div>")
 
 
 # ==============================================================================
-# 8. PAGE 3: BEHIND THE PREDICTION (PREV/NEXT ARROWS + SINGLE ACTIVE STAGE VIEW)
+# 8. PAGE 3: BEHIND THE PREDICTION (STAGE-FOCUSED VIEW + PR-AUC/ROC-AUC RATIONALE)
 # ==============================================================================
 def render_page_model_insights(
     df_clean: Optional[pd.DataFrame],
@@ -2282,9 +2610,8 @@ def render_page_model_insights(
 
     render_section_heading(
         "How the Model Was Built",
-        "Use the arrow buttons or stage pills to view one step at a time.",
+        "Use the arrow buttons or stage pills to jump straight to that stage without long scrolling.",
         eyebrow="VALIDATION WORKFLOW",
-        icon_kind="journey",
     )
 
     stages = CONTENT["p3_stages"]
@@ -2300,7 +2627,7 @@ def render_page_model_insights(
 
     nav_cols = st.columns([0.65, 1, 1, 1, 1, 1, 0.65], gap="small")
     nav_cols[0].button(
-        "←",
+        "<-",
         type="secondary",
         use_container_width=True,
         disabled=cur_i <= 0,
@@ -2319,7 +2646,7 @@ def render_page_model_insights(
             key=f"stage_pill_{idx}",
         )
     nav_cols[-1].button(
-        "→",
+        "->",
         type="secondary",
         use_container_width=True,
         disabled=cur_i >= len(stages) - 1,
@@ -2337,7 +2664,7 @@ def render_page_model_insights(
         f'<span class="stage-pill">Stage 0{cur_i + 1} / 0{len(stages)} &bull; {html_lib.escape(cur_s["tag"])}</span>'
         f'<div style="font-family:Plus Jakarta Sans,sans-serif;font-size:1.25rem;font-weight:700;color:{TEXT_PRIMARY};margin-bottom:0.35rem;">'
         f'{html_lib.escape(cur_s["title"])}</div>'
-        f'<p style="font-size:0.93rem;color:{TEXT_PRIMARY};line-height:1.58;margin:0 0 0.65rem 0;">{html_lib.escape(cur_s["summary"])}</p>'
+        f'<p class="text-anim" style="font-size:0.93rem;color:{TEXT_PRIMARY};line-height:1.58;margin:0 0 0.65rem 0;">{html_lib.escape(cur_s["summary"])}</p>'
         f'<ul style="margin:0;padding-left:1.2rem;font-size:0.87rem;color:{TEXT_SECONDARY};line-height:1.55;">'
         f'<li>{html_lib.escape(cur_s["bullet_1"])}</li>'
         f'<li>{html_lib.escape(cur_s["bullet_2"])}</li>'
@@ -2345,349 +2672,333 @@ def render_page_model_insights(
         f'</div>'
     )
 
-    render_section_heading(
-        "Comparing Models & Imbalance Strategies",
-        "All three algorithms were evaluated across three imbalance setups using 10-fold stratified CV.",
-        eyebrow="MODEL BENCHMARK",
-        icon_kind="benchmark",
-    )
-    render_html('<span class="split-badge split-cv">Training Split: Stratified 10-Fold Cross-Validation</span>')
-
-    if filter_df is not None:
-        with st.expander("View Feature Screening Results (Filter Tests & Mutual Information)", expanded=False):
-            var_col = find_column(filter_df, ["variabel", "variable", "feature", "fitur"])
-            padj_col = find_column(filter_df, ["p_adj_bh", "p_adj", "p_value"])
-            mi_col = find_column(filter_df, ["mutual_info", "mi"])
-            if var_col and padj_col and mi_col:
-                fp_df = filter_df.copy()
-                fp_df["neg_log_p"] = -np.log10(pd.to_numeric(fp_df[padj_col], errors="coerce").clip(lower=1e-300))
-                fp_df["Sig"] = np.where(pd.to_numeric(fp_df[padj_col], errors="coerce") < 0.05, "Significant", "Not Significant")
-                fc1, fc2 = st.columns(2, gap="large")
-                s_df = fp_df.sort_values("neg_log_p", ascending=True)
-                fig_f1 = px.bar(
-                    s_df,
-                    x="neg_log_p",
-                    y=var_col,
-                    orientation="h",
-                    color="Sig",
-                    color_discrete_map={"Significant": PRIMARY_RED, "Not Significant": SLATE_LIGHT},
-                    title="Univariate Significance (-log10 BH p-value)",
-                    labels={"neg_log_p": "-log10(p-adj)", var_col: "", "Sig": ""},
-                )
-                fig_f1.add_vline(x=-np.log10(0.05), line_dash="dash", line_color=TEXT_PRIMARY)
-                render_chart_card(fig_f1, target=fc1, height=330)
-
-                m_df = fp_df.sort_values(mi_col, ascending=True)
-                fig_f2 = px.bar(
-                    m_df,
-                    x=mi_col,
-                    y=var_col,
-                    orientation="h",
-                    title="Mutual Information with Stroke",
-                    labels={mi_col: "Mutual Information", var_col: ""},
-                )
-                fig_f2.update_traces(marker_color="#0284C7")
-                render_chart_card(fig_f2, target=fc2, height=330, show_legend=False)
-
-            sig_c = find_column(filter_df, ["signifikan_(adj<0.05)", "signifikan", "significant"])
-            render_styled_table(filter_df, badge_cols=[sig_c] if sig_c else [], max_height=310, float_decimals=4)
-
-    if cv_df is not None:
-        m_col = find_column(cv_df, ["model", "algorithm"])
-        s_col = find_column(cv_df, ["skenario", "scenario", "imbalance"])
-        pr_col = find_column(cv_df, ["pr_auc", "average_precision"])
-        roc_col = find_column(cv_df, ["roc_auc", "auc"])
-
-        best_m = metadata.get("best_model") if metadata else None
-        best_s = metadata.get("best_scenario") if metadata else None
-
-        if best_m and best_s and m_col and s_col:
-            b_rows = cv_df[(cv_df[m_col] == best_m) & (cv_df[s_col] == best_s)]
-            pr_v = f"{float(b_rows[pr_col].iloc[0]):.3f}" if (not b_rows.empty and pr_col) else "N/A"
-            roc_v = f"{float(b_rows[roc_col].iloc[0]):.3f}" if (not b_rows.empty and roc_col) else "N/A"
-            h1, h2 = st.columns([1.2, 1], gap="medium")
-            render_html(
-                f'<div class="kpi-red-card" style="padding:1.1rem 1.3rem;">'
-                f'<div class="kpi-red-label">SELECTED PIPELINE (10-FOLD CV)</div>'
-                f'<div style="font-family:Plus Jakarta Sans,sans-serif;font-size:1.35rem;font-weight:800;color:#FFFFFF;margin-bottom:0.3rem;">'
-                f'{html_lib.escape(str(best_m))} + {html_lib.escape(str(best_s))}</div>'
-                f'<div style="font-size:0.88rem;color:#FFE4E4;">PR-AUC: <span class="roll-num"><b>{pr_v}</b></span> &nbsp;|&nbsp; ROC-AUC: <span class="roll-num"><b>{roc_v}</b></span> &nbsp;|&nbsp; Beats SMOTENC across all models</div>'
-                f'</div>',
-                target=h1,
-            )
-            render_html(
-                f'<div class="med-card" style="height:100%;border-left:5px solid {MOD_RISK};margin-bottom:0;">'
-                f'<div style="font-size:0.76rem;font-weight:700;color:#B45309;text-transform:uppercase;margin-bottom:0.25rem;">Accuracy Trap on Imbalanced Data</div>'
-                f'<p style="font-size:0.88rem;line-height:1.55;color:{TEXT_PRIMARY};margin:0;">Baseline models hit <b>~95% accuracy</b> at cutoff 0.50 with <b>0.0% Sensitivity</b>, missing every stroke patient.</p>'
-                f'</div>',
-                target=h2,
-            )
-            st.markdown("<div style='height:0.65rem;'></div>", unsafe_allow_html=True)
-
-        if m_col and s_col and pr_col and roc_col:
-            c_hm1, c_hm2 = st.columns(2, gap="large")
-            piv_pr = cv_df.pivot(index=m_col, columns=s_col, values=pr_col)
-            fig_hm1 = px.imshow(
-                piv_pr,
-                text_auto=".3f",
-                color_continuous_scale=["#FFF5F5", SOFT_RED, PRIMARY_RED],
-                aspect="auto",
-                title="PR-AUC Across 10 CV Folds",
-                labels=dict(x="Strategy", y="Model", color="PR-AUC"),
-            )
-            render_chart_card(fig_hm1, target=c_hm1, height=300, show_legend=False)
-
-            piv_roc = cv_df.pivot(index=m_col, columns=s_col, values=roc_col)
-            fig_hm2 = px.imshow(
-                piv_roc,
-                text_auto=".3f",
-                color_continuous_scale=["#EFF6FF", "#93C5FD", "#1D4ED8"],
-                aspect="auto",
-                title="ROC-AUC Across 10 CV Folds",
-                labels=dict(x="Strategy", y="Model", color="ROC-AUC"),
-            )
-            render_chart_card(fig_hm2, target=c_hm2, height=300, show_legend=False)
-
-        win_idxs = (
-            [i for i, r in cv_df.iterrows() if str(r[m_col]) == str(best_m) and str(r[s_col]) == str(best_s)]
-            if (best_m and best_s and m_col and s_col)
-            else []
-        )
-        render_styled_table(cv_df, highlight_rows=win_idxs, badge_cols=[s_col] if s_col else [], max_height=340, float_decimals=4)
-
-        with st.expander("Plain-English Metric Guide", expanded=False):
-            st.markdown(
-                "- **Sensitivity (Recall):** Share of actual stroke cases caught.\n"
-                "- **Specificity:** Share of non-stroke cases cleared.\n"
-                "- **Precision:** Share of flagged patients who actually had a stroke.\n"
-                "- **F2-Score:** Weights Recall 4x over Precision to limit missed stroke cases.\n"
-                "- **PR-AUC vs. ROC-AUC:** PR-AUC highlights rare positive performance (random baseline ~0.049); ROC-AUC measures overall ranking separation."
-            )
-    else:
-        st.warning("`artifacts/cv_results.csv` is missing.")
-
-    render_section_heading(
-        "Choosing the Screening Cutoff",
-        "Adjusting the cutoff trades off catching stroke cases against false alarms.",
-        eyebrow="THRESHOLD TUNING",
-        icon_kind="threshold",
-    )
-    render_html('<span class="split-badge split-oof">Training Out-of-Fold (OOF) Predictions</span>')
-
     thr_active, thr_f2, thr_youden, thr_crit = get_threshold_values(metadata)
-    if thr_active is not None:
-        tc1, tc2, tc3 = st.columns(3, gap="medium")
-        render_white_metric_card(tc1, "Active Cutoff", f"{thr_active:.2f}", f"Criterion: {thr_crit or 'F2'}", PRIMARY_RED)
-        render_white_metric_card(tc2, "Optimal F2 Cutoff", f"{thr_f2:.2f}" if thr_f2 is not None else "N/A", "Prioritizes Recall", HIGH_RISK)
-        render_white_metric_card(tc3, "Youden's J Cutoff", f"{thr_youden:.2f}" if thr_youden is not None else "N/A", "Max Sens + Spec - 1", LOW_RISK)
-        st.markdown("<div style='height:0.65rem;'></div>", unsafe_allow_html=True)
 
-    if thr_all_df is not None:
-        tm_col = find_column(thr_all_df, ["model", "algorithm"])
-        ts_col = find_column(thr_all_df, ["skenario", "scenario", "imbalance"])
-        s50_col = find_column(thr_all_df, ["sens@0.50", "sensitivity@0.50", "recall@0.50"])
-        sopt_col = find_column(thr_all_df, ["sens@opt", "sensitivity@opt", "recall@opt"])
-        thropt_col = find_column(thr_all_df, ["thr_f2_opt", "thr_opt", "optimal_threshold", "threshold"])
+    # --- Stage 01 & 02 Focused View: Data Prep & Imbalance ---
+    if cur_i in (0, 1):
+        if filter_df is not None:
+            with st.expander("View Feature Screening Results (Filter Tests & Mutual Information)", expanded=False):
+                var_col = find_column(filter_df, ["variabel", "variable", "feature", "fitur"])
+                padj_col = find_column(filter_df, ["p_adj_bh", "p_adj", "p_value"])
+                mi_col = find_column(filter_df, ["mutual_info", "mi"])
+                if var_col and padj_col and mi_col:
+                    fp_df = filter_df.copy()
+                    fp_df["neg_log_p"] = -np.log10(pd.to_numeric(fp_df[padj_col], errors="coerce").clip(lower=1e-300))
+                    fp_df["Sig"] = np.where(pd.to_numeric(fp_df[padj_col], errors="coerce") < 0.05, "Significant", "Not Significant")
+                    fc1, fc2 = st.columns(2, gap="large")
+                    s_df = fp_df.sort_values("neg_log_p", ascending=True)
+                    fig_f1 = px.bar(
+                        s_df,
+                        x="neg_log_p",
+                        y=var_col,
+                        orientation="h",
+                        color="Sig",
+                        color_discrete_map={"Significant": PRIMARY_RED, "Not Significant": SLATE_LIGHT},
+                        title="Univariate Significance (-log10 BH p-value)",
+                        labels={"neg_log_p": "-log10(p-adj)", var_col: "", "Sig": ""},
+                    )
+                    fig_f1.add_vline(x=-np.log10(0.05), line_dash="dash", line_color=TEXT_PRIMARY)
+                    render_chart_card(fig_f1, target=fc1, height=330)
 
-        if tm_col and ts_col and s50_col and sopt_col:
-            tp_df = thr_all_df.copy()
-            tp_df["Label"] = tp_df[tm_col].astype(str) + " | " + tp_df[ts_col].astype(str)
-            fig_t = go.Figure()
-            fig_t.add_trace(go.Bar(name="Default 0.50", x=tp_df["Label"], y=tp_df[s50_col], marker_color="#94A3B8", text=[f"{v:.2f}" for v in tp_df[s50_col]], textposition="outside"))
-            fig_t.add_trace(
-                go.Bar(
-                    name="Optimal F2 Cutoff",
-                    x=tp_df["Label"],
-                    y=tp_df[sopt_col],
-                    marker_color=PRIMARY_RED,
-                    text=[f"{v:.2f}" + (f" (t={t:.2f})" if thropt_col else "") for v, t in zip(tp_df[sopt_col], tp_df[thropt_col] if thropt_col else [0] * len(tp_df))],
-                    textposition="outside",
-                )
-            )
-            fig_t.update_layout(barmode="group", title="Sensitivity After Threshold Tuning Across Models", yaxis_title="Sensitivity", yaxis_range=[0, 1.15])
-            fig_t.update_xaxes(tickangle=-22)
-            render_chart_card(fig_t, target=st, height=350)
+                    m_df = fp_df.sort_values(mi_col, ascending=True)
+                    fig_f2 = px.bar(
+                        m_df,
+                        x=mi_col,
+                        y=var_col,
+                        orientation="h",
+                        title="Mutual Information with Stroke",
+                        labels={mi_col: "Mutual Information", var_col: ""},
+                    )
+                    fig_f2.update_traces(marker_color="#0284C7")
+                    render_chart_card(fig_f2, target=fc2, height=330, show_legend=False)
 
-        with st.expander("View Full Threshold Comparison Table", expanded=False):
-            render_styled_table(thr_all_df, badge_cols=[ts_col] if ts_col else [], max_height=310, float_decimals=3)
+                sig_c = find_column(filter_df, ["signifikan_(adj<0.05)", "signifikan", "significant"])
+                render_styled_table(filter_df, badge_cols=[sig_c] if sig_c else [], max_height=310, float_decimals=4)
 
-    if oof_df is not None:
-        yo_col, po_col, _ = inspect_prediction_df(oof_df)
-        if yo_col and po_col:
-            def_sl = thr_active if (thr_active is not None and 0.05 <= thr_active <= 0.90) else 0.50
-            sim_thr = st.slider(
-                "Interactive OOF Cutoff Simulator:",
-                0.05,
-                0.90,
-                float(round(def_sl, 2)),
-                0.01,
-                key="oof_thr_slider",
-            )
-            om = compute_binary_metrics(oof_df[yo_col].values, oof_df[po_col].values, sim_thr)
-            m1, m2, m3, m4 = st.columns(4, gap="small")
-            render_white_metric_card(m1, "OOF Sensitivity", f"{om['sensitivity']*100:.1f}%", f"TP={om['tp']} | FN={om['fn']}", PRIMARY_RED)
-            render_white_metric_card(m2, "OOF Specificity", f"{om['specificity']*100:.1f}%", f"TN={om['tn']} | FP={om['fp']}", LOW_RISK)
-            render_white_metric_card(m3, "OOF F2-Score", f"{om['f2']:.3f}", f"Youden J = {om['youden_j']:.3f}", TEXT_ACCENT)
-            render_white_metric_card(m4, "OOF Precision", f"{om['precision']*100:.1f}%", f"Cutoff = {sim_thr:.2f}", MOD_RISK)
+    # --- Stage 03 Focused View: Comparing Models & Imbalance Strategies ---
+    elif cur_i == 2:
+        render_section_heading(
+            "Comparing Models & Imbalance Strategies",
+            "All three algorithms were evaluated across three imbalance setups using 10-fold stratified CV.",
+            eyebrow="MODEL BENCHMARK",
+        )
+        render_html('<span class="split-badge split-cv">Training Split: Stratified 10-Fold Cross-Validation</span>')
 
-            grid_t = np.round(np.arange(0.05, 0.91, 0.02), 2)
-            sw_df = pd.DataFrame([{"thr": t, **compute_binary_metrics(oof_df[yo_col].values, oof_df[po_col].values, t)} for t in grid_t])
-            oc1, oc2 = st.columns([1.4, 1], gap="large")
-            fig_sw = go.Figure()
-            fig_sw.add_trace(go.Scatter(x=sw_df["thr"], y=sw_df["sensitivity"], mode="lines", name="Sensitivity", line=dict(color=PRIMARY_RED, width=2.6)))
-            fig_sw.add_trace(go.Scatter(x=sw_df["thr"], y=sw_df["specificity"], mode="lines", name="Specificity", line=dict(color=LOW_RISK, width=2.6)))
-            fig_sw.add_trace(go.Scatter(x=sw_df["thr"], y=sw_df["f2"], mode="lines", name="F2-Score", line=dict(color=MOD_RISK, width=2.2, dash="dot")))
-            fig_sw.add_vline(x=sim_thr, line_dash="dash", line_color=TEXT_PRIMARY)
-            fig_sw.update_layout(title="OOF Threshold Trade-Off Curve", xaxis_title="Threshold", yaxis_title="Score", yaxis_range=[0, 1.05])
-            render_chart_card(fig_sw, target=oc1, height=320)
+        render_html(
+            f'<div class="insight-callout">'
+            f'<div style="font-family:Plus Jakarta Sans,sans-serif;font-weight:700;color:{TEXT_ACCENT};margin-bottom:0.25rem;">Why We Pick Models Using PR-AUC and ROC-AUC</div>'
+            f'<div class="text-anim">With under 5% stroke cases, accuracy is dominated by non-stroke rows. '
+            f'<b>PR-AUC</b> is our primary selector because it focuses directly on precision and recall for rare stroke cases (random baseline ~0.049), '
+            f'while <b>ROC-AUC</b> serves as a ranking check across all thresholds.</div>'
+            f'</div>'
+        )
 
-            cmo = np.array([[om["tn"], om["fp"]], [om["fn"], om["tp"]]])
-            fig_cmo = px.imshow(
-                cmo,
-                text_auto=True,
-                x=["Pred: No", "Pred: Stroke"],
-                y=["Actual: No", "Actual: Stroke"],
-                color_continuous_scale=["#FFF5F5", SOFT_RED, PRIMARY_RED],
-                title=f"OOF Confusion Matrix (t={sim_thr:.2f})",
-            )
-            render_chart_card(fig_cmo, target=oc2, height=320, show_legend=False)
+        if cv_df is not None:
+            m_col = find_column(cv_df, ["model", "algorithm"])
+            s_col = find_column(cv_df, ["skenario", "scenario", "imbalance"])
+            pr_col = find_column(cv_df, ["pr_auc", "average_precision"])
+            roc_col = find_column(cv_df, ["roc_auc", "auc"])
 
-    render_section_heading(
-        "Performance on Unseen Test Patients",
-        "Evaluated once on the 20% holdout set after training and threshold selection.",
-        eyebrow="INDEPENDENT TEST SET",
-        icon_kind="test",
-    )
-    render_html('<span class="split-badge split-test">Unseen 20% Holdout Test Set</span>')
+            best_m = metadata.get("best_model") if metadata else None
+            best_s = metadata.get("best_scenario") if metadata else None
 
-    if test_df is not None:
-        yt_c, pt_c, _ = inspect_prediction_df(test_df)
-        if yt_c and pt_c:
-            yt_te, yp_te = test_df[yt_c].values, test_df[pt_c].values
-            eval_thr = thr_active if thr_active is not None else 0.50
-            tm_opt = compute_binary_metrics(yt_te, yp_te, eval_thr)
-
-            tk1, tk2, tk3, tk4, tk5 = st.columns(5, gap="small")
-            render_white_metric_card(tk1, "Test ROC-AUC", f"{tm_opt['roc_auc']:.3f}", f"n={len(yt_te):,} ({int(yt_te.sum())} strokes)", PRIMARY_RED)
-            render_white_metric_card(tk2, "Test PR-AUC", f"{tm_opt['pr_auc']:.3f}", f"Random = {yt_te.mean():.3f}", TEXT_ACCENT)
-            render_white_metric_card(tk3, f"Sensitivity (@{eval_thr:.2f})", f"{tm_opt['sensitivity']*100:.1f}%", f"{tm_opt['tp']}/{tm_opt['tp']+tm_opt['fn']} caught", HIGH_RISK)
-            render_white_metric_card(tk4, f"Specificity (@{eval_thr:.2f})", f"{tm_opt['specificity']*100:.1f}%", f"TN={tm_opt['tn']} | FP={tm_opt['fp']}", LOW_RISK)
-            render_white_metric_card(tk5, f"Precision (@{eval_thr:.2f})", f"{tm_opt['precision']*100:.1f}%", f"F2={tm_opt['f2']:.3f}", MOD_RISK)
-
-            st.markdown("<div style='height:0.65rem;'></div>", unsafe_allow_html=True)
-            t_c1, t_c2, t_c3 = st.columns(3, gap="medium")
-
-            cm_t = np.array([[tm_opt["tn"], tm_opt["fp"]], [tm_opt["fn"], tm_opt["tp"]]])
-            fig_cmt = px.imshow(
-                cm_t,
-                text_auto=True,
-                x=["Pred: No", "Pred: Stroke"],
-                y=["Actual: No", "Actual: Stroke"],
-                color_continuous_scale=["#FFF5F5", SOFT_RED, PRIMARY_RED],
-                title=f"Test Confusion Matrix (t={eval_thr:.2f})",
-            )
-            render_chart_card(fig_cmt, target=t_c1, height=330, show_legend=False)
-
-            fpr, tpr, _ = roc_curve(yt_te, yp_te)
-            fig_roc = go.Figure()
-            fig_roc.add_trace(go.Scatter(x=fpr, y=tpr, mode="lines", name=f"AUC={tm_opt['roc_auc']:.3f}", line=dict(color="#0284C7", width=2.6)))
-            fig_roc.add_trace(go.Scatter(x=[1 - tm_opt["specificity"]], y=[tm_opt["sensitivity"]], mode="markers", name=f"t={eval_thr:.2f}", marker=dict(color=PRIMARY_RED, size=10, symbol="diamond")))
-            fig_roc.add_trace(go.Scatter(x=[0, 1], y=[0, 1], mode="lines", name="Random", line=dict(color=SLATE_LIGHT, dash="dash")))
-            fig_roc.update_layout(title="Test ROC Curve", xaxis_title="1 - Specificity", yaxis_title="Sensitivity")
-            render_chart_card(fig_roc, target=t_c2, height=330)
-
-            pc, rc, _ = precision_recall_curve(yt_te, yp_te)
-            fig_pr = go.Figure()
-            fig_pr.add_trace(go.Scatter(x=rc, y=pc, mode="lines", name=f"AP={tm_opt['pr_auc']:.3f}", line=dict(color="#0D9488", width=2.6)))
-            fig_pr.add_trace(go.Scatter(x=[tm_opt["sensitivity"]], y=[tm_opt["precision"]], mode="markers", name=f"t={eval_thr:.2f}", marker=dict(color=PRIMARY_RED, size=10, symbol="diamond")))
-            fig_pr.add_hline(y=float(yt_te.mean()), line_dash="dash", line_color=SLATE_LIGHT)
-            fig_pr.update_layout(title="Test Precision-Recall Curve", xaxis_title="Recall", yaxis_title="Precision")
-            render_chart_card(fig_pr, target=t_c3, height=330)
-
-            render_html(
-                f'<div class="insight-callout">'
-                f'<b>Screening Bottom Line:</b> The model catches <b>{tm_opt["sensitivity"]*100:.1f}%</b> of unseen stroke patients '
-                f'({tm_opt["tp"]} of {tm_opt["tp"]+tm_opt["fn"]}) with <b>{tm_opt["specificity"]*100:.1f}%</b> Specificity, making it useful for '
-                f'<b>early screening follow-up</b> rather than standalone diagnosis.'
-                f'</div>'
-            )
-    else:
-        st.warning("`artifacts/test_predictions.csv` is missing.")
-
-    render_section_heading(
-        "How SHAP Explains the Model",
-        "Breaking down model scores into clear feature contributions.",
-        eyebrow="EXPLAINABLE AI",
-        icon_kind="shap",
-    )
-
-    e1, e2, e3 = st.columns(3, gap="medium")
-    render_html(f'<div class="med-card" style="height:100%;"><h4 style="margin:0 0 0.3rem 0;color:{PRIMARY_RED};">What Is SHAP?</h4><p style="font-size:0.86rem;color:{TEXT_SECONDARY};margin:0;line-height:1.55;">Measures how much each input shifts a prediction from the baseline average.</p></div>', target=e1)
-    render_html(f'<div class="med-card" style="height:100%;"><h4 style="margin:0 0 0.3rem 0;color:{PRIMARY_RED};">Why It Matters</h4><p style="font-size:0.86rem;color:{TEXT_SECONDARY};margin:0;line-height:1.55;">Helps separate age from modifiable factors like blood glucose and smoking.</p></div>', target=e2)
-    render_html(f'<div class="med-card" style="height:100%;"><h4 style="margin:0 0 0.3rem 0;color:{PRIMARY_RED};">Reading Direction</h4><p style="font-size:0.86rem;color:{TEXT_SECONDARY};margin:0;line-height:1.55;"><b style="color:{HIGH_RISK};">Red (+SHAP)</b> pushes risk higher. <b style="color:{LOW_RISK};">Green (-SHAP)</b> pulls risk lower.</p></div>', target=e3)
-
-    if pipe is None:
-        st.warning(f"Global SHAP requires the saved model pipeline. {pipe_err}")
-    else:
-        bg_df = prepare_background_data(artifacts, df_clean, max_rows=300)
-        if bg_df is None:
-            st.warning("Background data unavailable for global SHAP computation.")
-        else:
-            exp_type = str(metadata.get("explainer_type", "auto")) if metadata else "auto"
-            f_names = extract_pipeline_feature_names(pipe, metadata)
-            eval_s = bg_df.copy()
-            if df_clean is not None and all(c in df_clean.columns for c in RAW_FEATURES_ORDER):
-                ev = df_clean.copy()
-                if "bmi_imputed_flag" in ev.columns:
-                    ev.loc[ev["bmi_imputed_flag"] == 1, "bmi"] = np.nan
-                eval_s = ev[RAW_FEATURES_ORDER].sample(n=min(600, len(ev)), random_state=42).reset_index(drop=True)
-
-            feat_imp, var_imp, shap_unit, shap_err = compute_global_shap_summary(pipe, bg_df, eval_s, f_names, exp_type)
-            if shap_err or feat_imp is None or var_imp is None:
-                st.warning(shap_err or "Unable to compute global SHAP.")
-            else:
-                sh1, sh2 = st.columns(2, gap="large")
-                vp = var_imp.sort_values("SharePct", ascending=True)
-                fig_v = px.bar(
-                    vp,
-                    x="SharePct",
-                    y="Label",
-                    orientation="h",
-                    text=vp["SharePct"].map(lambda x: f"{x:.1f}%"),
-                    title="Global Impact Share by Clinical Variable",
-                    labels={"SharePct": "Share of Total Impact (%)", "Label": ""},
-                )
-                fig_v.update_traces(marker_color=PRIMARY_RED, textposition="outside")
-                fig_v.update_xaxes(range=[0, min(100, float(vp["SharePct"].max()) * 1.25)])
-                render_chart_card(fig_v, target=sh1, height=380, show_legend=False)
-
-                tf = feat_imp.head(10).sort_values("MeanAbsSHAP", ascending=True)
-                fig_f = px.bar(
-                    tf,
-                    x="MeanAbsSHAP",
-                    y="Label",
-                    orientation="h",
-                    text=tf["MeanAbsSHAP"].map(lambda x: f"{x:.3f}"),
-                    title=f"Top 10 Encoded Features (Mean |SHAP|, {shap_unit})",
-                    labels={"MeanAbsSHAP": f"Mean |SHAP| ({shap_unit})", "Label": ""},
-                )
-                fig_f.update_traces(marker_color="#0F766E", textposition="outside")
-                fig_f.update_xaxes(range=[0, float(tf["MeanAbsSHAP"].max()) * 1.25])
-                render_chart_card(fig_f, target=sh2, height=380, show_legend=False)
-
-                top_v = ", ".join(var_imp.head(4)["Label"].tolist())
+            if best_m and best_s and m_col and s_col:
+                b_rows = cv_df[(cv_df[m_col] == best_m) & (cv_df[s_col] == best_s)]
+                pr_v = f"{float(b_rows[pr_col].iloc[0]):.3f}" if (not b_rows.empty and pr_col) else "N/A"
+                roc_v = f"{float(b_rows[roc_col].iloc[0]):.3f}" if (not b_rows.empty and roc_col) else "N/A"
+                h1, h2 = st.columns([1.2, 1], gap="medium")
                 render_html(
-                    f'<div class="insight-callout">'
-                    f'<b>Main Model Drivers:</b> <b>{html_lib.escape(top_v)}</b> drive most of the model shift. '
-                    f'SHAP shows how the model uses correlated variables, not medical causation.'
-                    f'</div>'
+                    f'<div class="kpi-red-card" style="padding:1.1rem 1.3rem;">'
+                    f'<div class="kpi-red-label">SELECTED PIPELINE (10-FOLD CV)</div>'
+                    f'<div style="font-family:Plus Jakarta Sans,sans-serif;font-size:1.35rem;font-weight:800;color:#FFFFFF;margin-bottom:0.3rem;">'
+                    f'{html_lib.escape(str(best_m))} + {html_lib.escape(str(best_s))}</div>'
+                    f'<div style="font-size:0.88rem;color:#FFE4E4;">PR-AUC: <span class="roll-num"><b>{pr_v}</b></span> | ROC-AUC: <span class="roll-num"><b>{roc_v}</b></span> | Beats SMOTENC across all models</div>'
+                    f'</div>',
+                    target=h1,
                 )
+                render_html(
+                    f'<div class="med-card" style="height:100%;border-left:5px solid {MOD_RISK};margin-bottom:0;">'
+                    f'<div style="font-size:0.76rem;font-weight:700;color:#B45309;text-transform:uppercase;margin-bottom:0.25rem;">Accuracy Trap on Imbalanced Data</div>'
+                    f'<p class="text-anim" style="font-size:0.88rem;line-height:1.55;color:{TEXT_PRIMARY};margin:0;">Baseline models hit <b>~95% accuracy</b> at cutoff 0.50 with <b>0.0% Sensitivity</b>, missing every stroke patient.</p>'
+                    f'</div>',
+                    target=h2,
+                )
+                st.markdown("<div style='height:0.65rem;'></div>", unsafe_allow_html=True)
+
+            if m_col and s_col and pr_col and roc_col:
+                c_hm1, c_hm2 = st.columns(2, gap="large")
+                piv_pr = cv_df.pivot(index=m_col, columns=s_col, values=pr_col)
+                fig_hm1 = px.imshow(
+                    piv_pr,
+                    text_auto=".3f",
+                    color_continuous_scale=["#FFF5F5", SOFT_RED, PRIMARY_RED],
+                    aspect="auto",
+                    title="PR-AUC Across 10 CV Folds",
+                    labels=dict(x="Strategy", y="Model", color="PR-AUC"),
+                )
+                render_chart_card(fig_hm1, target=c_hm1, height=300, show_legend=False)
+
+                piv_roc = cv_df.pivot(index=m_col, columns=s_col, values=roc_col)
+                fig_hm2 = px.imshow(
+                    piv_roc,
+                    text_auto=".3f",
+                    color_continuous_scale=["#EFF6FF", "#93C5FD", "#1D4ED8"],
+                    aspect="auto",
+                    title="ROC-AUC Across 10 CV Folds",
+                    labels=dict(x="Strategy", y="Model", color="ROC-AUC"),
+                )
+                render_chart_card(fig_hm2, target=c_hm2, height=300, show_legend=False)
+
+            win_idxs = (
+                [i for i, r in cv_df.iterrows() if str(r[m_col]) == str(best_m) and str(r[s_col]) == str(best_s)]
+                if (best_m and best_s and m_col and s_col)
+                else []
+            )
+            render_styled_table(cv_df, highlight_rows=win_idxs, badge_cols=[s_col] if s_col else [], max_height=340, float_decimals=4)
+        else:
+            st.warning("`artifacts/cv_results.csv` is missing.")
+
+    # --- Stage 04 Focused View: ONLY Threshold Tuning: Choosing the Screening Cutoff ---
+    elif cur_i == 3:
+        render_section_heading(
+            "THRESHOLD TUNING: Choosing the Screening Cutoff",
+            "Adjusting the cutoff trades off catching stroke cases against false alarms.",
+            eyebrow="THRESHOLD SELECTION",
+        )
+        render_html('<span class="split-badge split-oof">Training Out-of-Fold (OOF) Predictions</span>')
+
+        if thr_active is not None:
+            tc1, tc2, tc3 = st.columns(3, gap="medium")
+            render_white_metric_card(tc1, "Active Cutoff", f"{thr_active:.2f}", f"Criterion: {thr_crit or 'F2'}", PRIMARY_RED)
+            render_white_metric_card(tc2, "Optimal F2 Cutoff", f"{thr_f2:.2f}" if thr_f2 is not None else "N/A", "Prioritizes Recall", HIGH_RISK)
+            render_white_metric_card(tc3, "Youden's J Cutoff", f"{thr_youden:.2f}" if thr_youden is not None else "N/A", "Max Sens + Spec - 1", LOW_RISK)
+            st.markdown("<div style='height:0.65rem;'></div>", unsafe_allow_html=True)
+
+        if thr_all_df is not None:
+            tm_col = find_column(thr_all_df, ["model", "algorithm"])
+            ts_col = find_column(thr_all_df, ["skenario", "scenario", "imbalance"])
+            s50_col = find_column(thr_all_df, ["sens@0.50", "sensitivity@0.50", "recall@0.50"])
+            sopt_col = find_column(thr_all_df, ["sens@opt", "sensitivity@opt", "recall@opt"])
+            thropt_col = find_column(thr_all_df, ["thr_f2_opt", "thr_opt", "optimal_threshold", "threshold"])
+
+            if tm_col and ts_col and s50_col and sopt_col:
+                tp_df = thr_all_df.copy()
+                tp_df["Label"] = tp_df[tm_col].astype(str) + " | " + tp_df[ts_col].astype(str)
+                fig_t = go.Figure()
+                fig_t.add_trace(go.Bar(name="Default 0.50", x=tp_df["Label"], y=tp_df[s50_col], marker_color="#94A3B8", text=[f"{v:.2f}" for v in tp_df[s50_col]], textposition="outside"))
+                fig_t.add_trace(
+                    go.Bar(
+                        name="Optimal F2 Cutoff",
+                        x=tp_df["Label"],
+                        y=tp_df[sopt_col],
+                        marker_color=PRIMARY_RED,
+                        text=[f"{v:.2f}" + (f" (t={t:.2f})" if thropt_col else "") for v, t in zip(tp_df[sopt_col], tp_df[thropt_col] if thropt_col else [0] * len(tp_df))],
+                        textposition="outside",
+                    )
+                )
+                fig_t.update_layout(barmode="group", title="Sensitivity After Threshold Tuning Across Models", yaxis_title="Sensitivity", yaxis_range=[0, 1.15])
+                fig_t.update_xaxes(tickangle=-22)
+                render_chart_card(fig_t, target=st, height=340)
+
+            with st.expander("View Full Threshold Comparison Table", expanded=False):
+                render_styled_table(thr_all_df, badge_cols=[ts_col] if ts_col else [], max_height=310, float_decimals=3)
+
+        if oof_df is not None:
+            yo_col, po_col, _ = inspect_prediction_df(oof_df)
+            if yo_col and po_col:
+                def_sl = thr_active if (thr_active is not None and 0.05 <= thr_active <= 0.90) else 0.50
+                sim_thr = st.slider(
+                    "Interactive OOF Cutoff Simulator:",
+                    0.05,
+                    0.90,
+                    float(round(def_sl, 2)),
+                    0.01,
+                    key="oof_thr_slider",
+                )
+                om = compute_binary_metrics(oof_df[yo_col].values, oof_df[po_col].values, sim_thr)
+                m1, m2, m3, m4 = st.columns(4, gap="small")
+                render_white_metric_card(m1, "OOF Sensitivity", f"{om['sensitivity']*100:.1f}%", f"TP={om['tp']} | FN={om['fn']}", PRIMARY_RED)
+                render_white_metric_card(m2, "OOF Specificity", f"{om['specificity']*100:.1f}%", f"TN={om['tn']} | FP={om['fp']}", LOW_RISK)
+                render_white_metric_card(m3, "OOF F2-Score", f"{om['f2']:.3f}", f"Youden J = {om['youden_j']:.3f}", TEXT_ACCENT)
+                render_white_metric_card(m4, "OOF Precision", f"{om['precision']*100:.1f}%", f"Cutoff = {sim_thr:.2f}", MOD_RISK)
+
+                grid_t = np.round(np.arange(0.05, 0.91, 0.02), 2)
+                sw_df = pd.DataFrame([{"thr": t, **compute_binary_metrics(oof_df[yo_col].values, oof_df[po_col].values, t)} for t in grid_t])
+                oc1, oc2 = st.columns([1.4, 1], gap="large")
+                fig_sw = go.Figure()
+                fig_sw.add_trace(go.Scatter(x=sw_df["thr"], y=sw_df["sensitivity"], mode="lines", name="Sensitivity", line=dict(color=PRIMARY_RED, width=2.6)))
+                fig_sw.add_trace(go.Scatter(x=sw_df["thr"], y=sw_df["specificity"], mode="lines", name="Specificity", line=dict(color=LOW_RISK, width=2.6)))
+                fig_sw.add_trace(go.Scatter(x=sw_df["thr"], y=sw_df["f2"], mode="lines", name="F2-Score", line=dict(color=MOD_RISK, width=2.2, dash="dot")))
+                fig_sw.add_vline(x=sim_thr, line_dash="dash", line_color=TEXT_PRIMARY)
+                fig_sw.update_layout(title="OOF Threshold Trade-Off Curve", xaxis_title="Threshold", yaxis_title="Score", yaxis_range=[0, 1.05])
+                render_chart_card(fig_sw, target=oc1, height=320)
+
+                cmo = np.array([[om["tn"], om["fp"]], [om["fn"], om["tp"]]])
+                fig_cmo = px.imshow(
+                    cmo,
+                    text_auto=True,
+                    x=["Pred: No", "Pred: Stroke"],
+                    y=["Actual: No", "Actual: Stroke"],
+                    color_continuous_scale=["#FFF5F5", SOFT_RED, PRIMARY_RED],
+                    title=f"OOF Confusion Matrix (t={sim_thr:.2f})",
+                )
+                render_chart_card(fig_cmo, target=oc2, height=320, show_legend=False)
+
+    # --- Stage 05 Focused View: Final Test Set + SHAP Explainability ---
+    else:
+        render_section_heading(
+            "Performance on Unseen Test Patients",
+            "Evaluated once on the 20% holdout set after training and threshold selection.",
+            eyebrow="INDEPENDENT TEST SET",
+        )
+        render_html('<span class="split-badge split-test">Unseen 20% Holdout Test Set</span>')
+
+        if test_df is not None:
+            yt_c, pt_c, _ = inspect_prediction_df(test_df)
+            if yt_c and pt_c:
+                yt_te, yp_te = test_df[yt_c].values, test_df[pt_c].values
+                eval_thr = thr_active if thr_active is not None else 0.50
+                tm_opt = compute_binary_metrics(yt_te, yp_te, eval_thr)
+
+                tk1, tk2, tk3, tk4, tk5 = st.columns(5, gap="small")
+                render_white_metric_card(tk1, "Test ROC-AUC", f"{tm_opt['roc_auc']:.3f}", f"n={len(yt_te):,} ({int(yt_te.sum())} strokes)", PRIMARY_RED)
+                render_white_metric_card(tk2, "Test PR-AUC", f"{tm_opt['pr_auc']:.3f}", f"Random = {yt_te.mean():.3f}", TEXT_ACCENT)
+                render_white_metric_card(tk3, f"Sensitivity (@{eval_thr:.2f})", f"{tm_opt['sensitivity']*100:.1f}%", f"{tm_opt['tp']}/{tm_opt['tp']+tm_opt['fn']} caught", HIGH_RISK)
+                render_white_metric_card(tk4, f"Specificity (@{eval_thr:.2f})", f"{tm_opt['specificity']*100:.1f}%", f"TN={tm_opt['tn']} | FP={tm_opt['fp']}", LOW_RISK)
+                render_white_metric_card(tk5, f"Precision (@{eval_thr:.2f})", f"{tm_opt['precision']*100:.1f}%", f"F2={tm_opt['f2']:.3f}", MOD_RISK)
+
+                st.markdown("<div style='height:0.65rem;'></div>", unsafe_allow_html=True)
+                t_c1, t_c2, t_c3 = st.columns(3, gap="medium")
+
+                cm_t = np.array([[tm_opt["tn"], tm_opt["fp"]], [tm_opt["fn"], tm_opt["tp"]]])
+                fig_cmt = px.imshow(
+                    cm_t,
+                    text_auto=True,
+                    x=["Pred: No", "Pred: Stroke"],
+                    y=["Actual: No", "Actual: Stroke"],
+                    color_continuous_scale=["#FFF5F5", SOFT_RED, PRIMARY_RED],
+                    title=f"Test Confusion Matrix (t={eval_thr:.2f})",
+                )
+                render_chart_card(fig_cmt, target=t_c1, height=330, show_legend=False)
+
+                fpr, tpr, _ = roc_curve(yt_te, yp_te)
+                fig_roc = go.Figure()
+                fig_roc.add_trace(go.Scatter(x=fpr, y=tpr, mode="lines", name=f"AUC={tm_opt['roc_auc']:.3f}", line=dict(color="#0284C7", width=2.6)))
+                fig_roc.add_trace(go.Scatter(x=[1 - tm_opt["specificity"]], y=[tm_opt["sensitivity"]], mode="markers", name=f"t={eval_thr:.2f}", marker=dict(color=PRIMARY_RED, size=10, symbol="diamond")))
+                fig_roc.add_trace(go.Scatter(x=[0, 1], y=[0, 1], mode="lines", name="Random", line=dict(color=SLATE_LIGHT, dash="dash")))
+                fig_roc.update_layout(title="Test ROC Curve", xaxis_title="1 - Specificity", yaxis_title="Sensitivity")
+                render_chart_card(fig_roc, target=t_c2, height=330)
+
+                pc, rc, _ = precision_recall_curve(yt_te, yp_te)
+                fig_pr = go.Figure()
+                fig_pr.add_trace(go.Scatter(x=rc, y=pc, mode="lines", name=f"AP={tm_opt['pr_auc']:.3f}", line=dict(color="#0D9488", width=2.6)))
+                fig_pr.add_trace(go.Scatter(x=[tm_opt["sensitivity"]], y=[tm_opt["precision"]], mode="markers", name=f"t={eval_thr:.2f}", marker=dict(color=PRIMARY_RED, size=10, symbol="diamond")))
+                fig_pr.add_hline(y=float(yt_te.mean()), line_dash="dash", line_color=SLATE_LIGHT)
+                fig_pr.update_layout(title="Test Precision-Recall Curve", xaxis_title="Recall", yaxis_title="Precision")
+                render_chart_card(fig_pr, target=t_c3, height=330)
+        else:
+            st.warning("`artifacts/test_predictions.csv` is missing.")
+
+        render_section_heading(
+            "How SHAP Explains the Model",
+            "Breaking down model scores into clear feature contributions.",
+            eyebrow="EXPLAINABLE AI",
+        )
+
+        if pipe is None:
+            st.warning(f"Global SHAP requires the saved model pipeline. {pipe_err}")
+        else:
+            bg_df = prepare_background_data(artifacts, df_clean, max_rows=300)
+            if bg_df is None:
+                st.warning("Background data unavailable for global SHAP computation.")
+            else:
+                exp_type = str(metadata.get("explainer_type", "auto")) if metadata else "auto"
+                f_names = extract_pipeline_feature_names(pipe, metadata)
+                eval_s = bg_df.copy()
+                if df_clean is not None and all(c in df_clean.columns for c in RAW_FEATURES_ORDER):
+                    ev = df_clean.copy()
+                    if "bmi_imputed_flag" in ev.columns:
+                        ev.loc[ev["bmi_imputed_flag"] == 1, "bmi"] = np.nan
+                    eval_s = ev[RAW_FEATURES_ORDER].sample(n=min(600, len(ev)), random_state=42).reset_index(drop=True)
+
+                feat_imp, var_imp, shap_unit, shap_err = compute_global_shap_summary(pipe, bg_df, eval_s, f_names, exp_type)
+                if shap_err or feat_imp is None or var_imp is None:
+                    st.warning(shap_err or "Unable to compute global SHAP.")
+                else:
+                    sh1, sh2 = st.columns(2, gap="large")
+                    vp = var_imp.sort_values("SharePct", ascending=True)
+                    fig_v = px.bar(
+                        vp,
+                        x="SharePct",
+                        y="Label",
+                        orientation="h",
+                        text=vp["SharePct"].map(lambda x: f"{x:.1f}%"),
+                        title="Global Impact Share by Clinical Variable",
+                        labels={"SharePct": "Share of Total Impact (%)", "Label": ""},
+                    )
+                    fig_v.update_traces(marker_color=PRIMARY_RED, textposition="outside")
+                    fig_v.update_xaxes(range=[0, min(100, float(vp["SharePct"].max()) * 1.25)])
+                    render_chart_card(fig_v, target=sh1, height=380, show_legend=False)
+
+                    tf = feat_imp.head(10).sort_values("MeanAbsSHAP", ascending=True)
+                    fig_f = px.bar(
+                        tf,
+                        x="MeanAbsSHAP",
+                        y="Label",
+                        orientation="h",
+                        text=tf["MeanAbsSHAP"].map(lambda x: f"{x:.3f}"),
+                        title=f"Top 10 Encoded Features (Mean |SHAP|, {shap_unit})",
+                        labels={"MeanAbsSHAP": f"Mean |SHAP| ({shap_unit})", "Label": ""},
+                    )
+                    fig_f.update_traces(marker_color="#0F766E", textposition="outside")
+                    fig_f.update_xaxes(range=[0, float(tf["MeanAbsSHAP"].max()) * 1.25])
+                    render_chart_card(fig_f, target=sh2, height=380, show_legend=False)
 
     render_html("</div>")
 
 
 # ==============================================================================
-# 9. PAGE 4: CHECK YOUR RISK (WEIGHT & HEIGHT -> BMI, INTEGER AGE, NO LOADER)
+# 9. PAGE 4: CHECK YOUR RISK (WEIGHT & HEIGHT -> BMI, INTEGER AGE, RESULT CARD + PNG)
 # ==============================================================================
 def apply_patient_preset(preset_name: str) -> None:
     preset = PATIENT_PRESETS[preset_name]
@@ -2716,7 +3027,7 @@ def render_page_risk_check(
     metadata = artifacts.get("metadata")
     thr_active, _, _, thr_crit = get_threshold_values(metadata)
 
-    render_section_heading(CONTENT["p4_title"], CONTENT["p4_intro"], eyebrow="LIVE SCREENING ESTIMATE", icon_kind="dive")
+    render_section_heading(CONTENT["p4_title"], CONTENT["p4_intro"], eyebrow="LIVE SCREENING ESTIMATE")
 
     if pipe is None:
         st.error(f"Prediction unavailable because the saved model could not be loaded. {pipe_err}")
@@ -2729,43 +3040,61 @@ def render_page_risk_check(
     if "risk_age" not in st.session_state:
         apply_patient_preset("Moderate Risk Profile")
 
+    # Styled Presets: Low = soft red, Moderate = standard red, High = dark red
     p1, p2, p3 = st.columns(3, gap="medium")
-    p1.button("Low Risk Profile", type="secondary", use_container_width=True, on_click=apply_patient_preset, args=("Low Risk Profile",))
-    p2.button("Moderate Risk Profile", type="secondary", use_container_width=True, on_click=apply_patient_preset, args=("Moderate Risk Profile",))
-    p3.button("High Risk Profile", type="secondary", use_container_width=True, on_click=apply_patient_preset, args=("High Risk Profile",))
+    with p1:
+        render_html('<div class="preset-low">')
+        st.button("Low Risk Profile", type="secondary", use_container_width=True, on_click=apply_patient_preset, args=("Low Risk Profile",))
+        render_html("</div>")
+    with p2:
+        render_html('<div class="preset-mod">')
+        st.button("Moderate Risk Profile", type="secondary", use_container_width=True, on_click=apply_patient_preset, args=("Moderate Risk Profile",))
+        render_html("</div>")
+    with p3:
+        render_html('<div class="preset-high">')
+        st.button("High Risk Profile", type="secondary", use_container_width=True, on_click=apply_patient_preset, args=("High Risk Profile",))
+        render_html("</div>")
 
     bmi_unknown = st.checkbox("Not sure about weight or height (auto-estimate BMI via KNN Imputer)", key="risk_bmi_unknown")
 
     with st.form("clinical_risk_form", border=True):
         col_l, col_r = st.columns(2, gap="large")
         with col_l:
-            age_val = st.number_input("Age (years)", min_value=1, max_value=100, step=1, format="%d", key="risk_age")
-            gender_val = st.selectbox("Gender", ["Female", "Male"], key="risk_gender")
-            married_val = st.selectbox("Ever Married", ["Yes", "No"], key="risk_married")
-            work_val = st.selectbox("Work Type", WORK_TYPE_OPTIONS, format_func=lambda x: WORK_TYPE_LABELS.get(x, x), key="risk_work")
-            res_val = st.selectbox("Residence Type", ["Urban", "Rural"], key="risk_res")
+            render_field_icon_label("Age (years)", "age")
+            age_val = st.number_input("Age (years)", min_value=1, max_value=100, step=1, format="%d", label_visibility="collapsed", key="risk_age")
+
+            render_field_icon_label("Gender", "default")
+            gender_val = st.selectbox("Gender", ["Female", "Male"], label_visibility="collapsed", key="risk_gender")
+
+            render_field_icon_label("Ever Married", "default")
+            married_val = st.selectbox("Ever Married", ["Yes", "No"], label_visibility="collapsed", key="risk_married")
+
+            render_field_icon_label("Work Type", "default")
+            work_val = st.selectbox("Work Type", WORK_TYPE_OPTIONS, format_func=lambda x: WORK_TYPE_LABELS.get(x, x), label_visibility="collapsed", key="risk_work")
+
+            render_field_icon_label("Residence Type", "default")
+            res_val = st.selectbox("Residence Type", ["Urban", "Rural"], label_visibility="collapsed", key="risk_res")
+
         with col_r:
-            gluc_val = st.number_input("Average Glucose (mg/dL)", min_value=50.0, max_value=300.0, step=1.0, key="risk_glucose")
+            render_field_icon_label("Average Glucose (mg/dL)", "avg_glucose_level")
+            gluc_val = st.number_input("Average Glucose (mg/dL)", min_value=50.0, max_value=300.0, step=1.0, label_visibility="collapsed", key="risk_glucose")
+
             w_col, h_col = st.columns(2, gap="small")
-            weight_val = w_col.number_input(
-                "Weight (kg)",
-                min_value=15.0,
-                max_value=250.0,
-                step=0.5,
-                key="risk_weight_kg",
-                disabled=bmi_unknown,
-            )
-            height_val = h_col.number_input(
-                "Height (cm)",
-                min_value=80.0,
-                max_value=230.0,
-                step=0.5,
-                key="risk_height_cm",
-                disabled=bmi_unknown,
-            )
-            hyp_val = st.selectbox("Hypertension", [0, 1], format_func=lambda x: "Yes" if x == 1 else "No", key="risk_hyp")
-            heart_val = st.selectbox("Heart Disease", [0, 1], format_func=lambda x: "Yes" if x == 1 else "No", key="risk_heart")
-            smoke_val = st.selectbox("Smoking Status", SMOKING_OPTIONS, format_func=lambda x: SMOKING_LABELS.get(x, x), key="risk_smoke")
+            with w_col:
+                render_field_icon_label("Weight (kg)", "bmi")
+                weight_val = st.number_input("Weight (kg)", min_value=15.0, max_value=250.0, step=0.5, label_visibility="collapsed", key="risk_weight_kg", disabled=bmi_unknown)
+            with h_col:
+                render_field_icon_label("Height (cm)", "bmi")
+                height_val = st.number_input("Height (cm)", min_value=80.0, max_value=230.0, step=0.5, label_visibility="collapsed", key="risk_height_cm", disabled=bmi_unknown)
+
+            render_field_icon_label("Hypertension", "hypertension")
+            hyp_val = st.selectbox("Hypertension", [0, 1], format_func=lambda x: "Yes" if x == 1 else "No", label_visibility="collapsed", key="risk_hyp")
+
+            render_field_icon_label("Heart Disease", "heart_disease")
+            heart_val = st.selectbox("Heart Disease", [0, 1], format_func=lambda x: "Yes" if x == 1 else "No", label_visibility="collapsed", key="risk_heart")
+
+            render_field_icon_label("Smoking Status", "smoking_status")
+            smoke_val = st.selectbox("Smoking Status", SMOKING_OPTIONS, format_func=lambda x: SMOKING_LABELS.get(x, x), label_visibility="collapsed", key="risk_smoke")
 
         if bmi_unknown:
             computed_bmi: Optional[float] = np.nan
@@ -2809,6 +3138,7 @@ def render_page_risk_check(
                     local_df["Label"] = local_df["Feature"].map(prettify_feature_name)
 
             st.session_state["last_prediction_result"] = {
+                "x_in": x_in,
                 "bmi_unknown": bmi_unknown,
                 "computed_bmi": computed_bmi,
                 "smoke_unknown": smoke_val == "Unknown",
@@ -2829,37 +3159,102 @@ def render_page_risk_check(
         thr_used = res["threshold"]
         caution_lo = max(0.0, thr_used - 0.12)
 
+        # Tier colors: High = dark red, Moderate = yellow/amber, Low = green
         if res["pred_binary"] == 1:
-            d_title = "Flagged - Above Screening Threshold"
-            s_col, b_bg = HIGH_RISK, "#FEF2F2"
-            d_msg = f"Probability ({prob*100:.1f}%) exceeds the {thr_used*100:.0f}% screening cutoff. Follow-up with a doctor is recommended."
+            risk_tier = "high"
+            tier_badge_txt = f"Above screening threshold ({thr_used:.2f})"
+            s_col, b_bg, b_border = "#7F1D1D", "#FEF2F2", "#DC2626"
         elif prob >= caution_lo:
-            d_title = "Near Threshold - Caution"
-            s_col, b_bg = MOD_RISK, "#FFFBEB"
-            d_msg = f"Probability ({prob*100:.1f}%) is below the {thr_used*100:.0f}% cutoff, but close enough to warrant regular monitoring."
+            risk_tier = "moderate"
+            tier_badge_txt = f"Moderate caution (cutoff {thr_used:.2f})"
+            s_col, b_bg, b_border = "#92400E", "#FFFBEB", "#F59E0B"
         else:
-            d_title = "Below Screening Threshold"
-            s_col, b_bg = LOW_RISK, "#ECFDF5"
-            d_msg = f"Probability ({prob*100:.1f}%) sits well below the {thr_used*100:.0f}% cutoff."
+            risk_tier = "low"
+            tier_badge_txt = f"Below screening threshold ({thr_used:.2f})"
+            s_col, b_bg, b_border = "#065F46", "#ECFDF5", "#108981"
 
+        ldf = res["local_shap_df"]
+        top_3_items: List[Tuple[str, str]] = []
+        other_pct: Optional[float] = None
+        if ldf is not None and not ldf.empty:
+            ldf_sorted = ldf.copy()
+            ldf_sorted["Abs"] = ldf_sorted["SHAP"].abs()
+            ldf_sorted = ldf_sorted.sort_values("Abs", ascending=False).reset_index(drop=True)
+            for _, r_sh in ldf_sorted.head(3).iterrows():
+                v_code, disp_txt = format_driver_display(str(r_sh["Feature"]), float(r_sh["SHAP"]), res["x_in"])
+                top_3_items.append((v_code, disp_txt))
+            tot_abs = float(ldf_sorted["Abs"].sum())
+            top3_abs = float(ldf_sorted.head(3)["Abs"].sum())
+            if tot_abs > 0:
+                other_pct = max(0.0, (tot_abs - top3_abs) / tot_abs * 100.0)
+
+        # Build Result Card HTML
+        if top_3_items:
+            tiles_html = "".join(
+                f'<div class="top-driver-tile">'
+                f'<div style="flex-shrink:0;">{get_factor_icon_svg(vc, size=24)}</div>'
+                f'<div style="font-size:0.88rem;font-weight:700;color:{TEXT_PRIMARY};">{html_lib.escape(dtxt)}</div>'
+                f'</div>'
+                for vc, dtxt in top_3_items
+            )
+            tiles_grid = f'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0.65rem;margin-top:0.55rem;">{tiles_html}</div>'
+        else:
+            tiles_grid = ""
+
+        other_note = (
+            f"Other factors account for only {other_pct:.1f}% of total impact."
+            if other_pct is not None
+            else "Other factors contribute smaller remaining shifts."
+        )
         bmi_info = "KNN-imputed" if res["bmi_unknown"] else f"{res['computed_bmi']:.1f} kg/m^2"
+
         render_html(
-            f'<div class="risk-result-banner" style="background:{b_bg};border:1px solid {s_col}44;border-left:5px solid {s_col};">'
-            f'<div style="font-family:Plus Jakarta Sans,sans-serif;font-size:1.08rem;font-weight:700;color:{s_col};">{d_title}</div>'
-            f'<div style="font-size:0.9rem;color:{TEXT_PRIMARY};margin-top:0.2rem;">{d_msg} <span style="color:{TEXT_SECONDARY};">(BMI used: {html_lib.escape(bmi_info)})</span></div>'
+            f'<div class="patient-result-card" style="background:{b_bg};border:2px solid {b_border};border-left:8px solid {s_col};">'
+            f'<div style="display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;">'
+            f'<div>'
+            f'<div style="font-size:0.75rem;font-weight:800;text-transform:uppercase;letter-spacing:0.6px;color:{s_col};">{html_lib.escape(tier_badge_txt)}</div>'
+            f'<div style="font-family:Inter,sans-serif;font-size:1.75rem;font-weight:800;color:{s_col};margin-top:0.1rem;">'
+            f'Risk score {prob:.2f} <span style="font-size:1rem;font-weight:600;">({prob*100:.1f}%)</span></div>'
+            f'<div style="font-size:0.84rem;color:{TEXT_SECONDARY};margin-top:0.15rem;">BMI used: {html_lib.escape(bmi_info)}</div>'
+            f'</div>'
+            f'<div style="flex-shrink:0;">{get_mood_brain_svg(risk_tier, size=62)}</div>'
+            f'</div>'
+            f'{tiles_grid}'
+            f'<div style="font-size:0.84rem;font-style:italic;color:{TEXT_SECONDARY};margin-top:0.65rem;">{html_lib.escape(other_note)}</div>'
             f'</div>'
         )
+
+        # Download Result Card as PNG button
+        png_bytes = generate_result_card_png(
+            prob=prob,
+            thr_used=thr_used,
+            risk_tier=risk_tier,
+            tier_label=tier_badge_txt,
+            top_3_labels=[d for _, d in top_3_items] if top_3_items else ["Age", "Glucose", "Hypertension"],
+            other_share_pct=other_pct,
+            warning_text=CONTENT["p4_medical_alert"],
+        )
+        st.download_button(
+            label="Download result card",
+            data=png_bytes,
+            file_name="strokescope_result_card.png",
+            mime="image/png",
+            type="secondary",
+            use_container_width=True,
+        )
+
+        st.markdown("<div style='height:0.65rem;'></div>", unsafe_allow_html=True)
 
         rl, rr = st.columns([1, 1.3], gap="large")
         fig_g = go.Figure(
             go.Indicator(
                 mode="gauge+number",
                 value=prob * 100.0,
-                number={"suffix": "%", "valueformat": ".1f", "font": {"size": 40, "color": s_col, "family": "Inter"}},
+                number={"suffix": "%", "valueformat": ".1f", "font": {"size": 40, "color": b_border, "family": "Inter"}},
                 title={"text": f"<b>Estimated Probability</b><br><span style='font-size:12px;color:{TEXT_SECONDARY}'>{res['thr_note']}</span>"},
                 gauge={
                     "axis": {"range": [0, 100], "ticksuffix": "%"},
-                    "bar": {"color": s_col},
+                    "bar": {"color": b_border},
                     "bgcolor": "#FFFFFF",
                     "borderwidth": 1,
                     "bordercolor": BORDER_SOFT,
@@ -2874,11 +3269,10 @@ def render_page_risk_check(
         )
         render_chart_card(fig_g, target=rl, height=325, show_legend=False)
 
-        ldf = res["local_shap_df"]
         if ldf is not None:
-            ldf = ldf.copy()
-            ldf["Abs"] = ldf["SHAP"].abs()
-            top_l = ldf.sort_values("Abs", ascending=False).head(7).sort_values("SHAP")
+            ldf_bar = ldf.copy()
+            ldf_bar["Abs"] = ldf_bar["SHAP"].abs()
+            top_l = ldf_bar.sort_values("Abs", ascending=False).head(7).sort_values("SHAP")
             top_l["Direction"] = np.where(top_l["SHAP"] >= 0, "Higher Risk", "Lower Risk")
             fig_wf = px.bar(
                 top_l,
@@ -2900,12 +3294,13 @@ def render_page_risk_check(
             with rr:
                 st.info(res["shap_err"] or "SHAP breakdown unavailable.")
 
+    # Prominent Medical Warning with Large Warning Sign SVG
     render_html(
         f'<div class="medical-warning-box">'
-        f'<div style="flex-shrink:0;margin-top:2px;">{get_warning_sign_svg(34)}</div>'
+        f'<div style="flex-shrink:0;">{get_warning_sign_svg(44)}</div>'
         f'<div>'
-        f'<div style="font-family:Plus Jakarta Sans,sans-serif;font-size:0.95rem;font-weight:800;letter-spacing:0.3px;text-transform:uppercase;color:#7E0D0D;margin-bottom:0.2rem;">Important Medical Notice</div>'
-        f'<div style="font-size:0.88rem;line-height:1.55;font-weight:500;">{html_lib.escape(CONTENT["p4_medical_alert"])}</div>'
+        f'<div style="font-family:Plus Jakarta Sans,sans-serif;font-size:1.05rem;font-weight:800;letter-spacing:0.4px;text-transform:uppercase;color:#7E0D0D;margin-bottom:0.22rem;">Screening Tool, Not a Medical Diagnosis</div>'
+        f'<div style="font-size:0.9rem;line-height:1.58;font-weight:600;">{html_lib.escape(CONTENT["p4_medical_alert"])}</div>'
         f'</div>'
         f'</div>'
     )
