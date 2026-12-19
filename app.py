@@ -690,26 +690,33 @@ def inject_global_styles() -> None:
         animation: textRevealWave 0.6s ease-out both;
     }}
 
-    /* Inline Red Takeaway Strip directly beneath every chart */
+    /* Prominent Inline Red Takeaway Strip directly beneath every chart */
     .chart-takeaway-inline {{
-        background: linear-gradient(90deg, #FFF5F5 0%, #FFEBEB 100%);
-        border: 1px solid {BORDER_SOFT};
-        border-left: 4px solid {PRIMARY_RED};
-        border-radius: 10px;
-        padding: 0.62rem 0.9rem;
-        margin: 0.25rem 0 0.45rem 0;
-        font-size: 0.86rem;
-        line-height: 1.48;
-        color: {TEXT_PRIMARY};
+        background: linear-gradient(90deg, #FFF0F0 0%, #FFE0E0 100%);
+        border: 1.5px solid #EAA6A6;
+        border-left: 5px solid {PRIMARY_RED};
+        border-radius: 12px;
+        padding: 0.85rem 1.15rem;
+        margin: 0.35rem 0 0.55rem 0;
+        font-size: 1.0rem;
+        font-weight: 600;
+        line-height: 1.52;
+        color: #3D120D;
+        box-shadow: 0 4px 14px rgba(170, 19, 19, 0.08);
         animation: textRevealWave 0.5s ease-out both;
     }}
     .chart-takeaway-label {{
-        color: {PRIMARY_RED};
-        font-weight: 700;
+        display: inline-block;
+        background: {PRIMARY_RED};
+        color: #FFFFFF;
+        font-weight: 800;
         text-transform: uppercase;
         font-size: 0.75rem;
-        letter-spacing: 0.5px;
-        margin-right: 0.35rem;
+        letter-spacing: 0.6px;
+        padding: 3px 10px;
+        border-radius: 999px;
+        margin-right: 0.55rem;
+        vertical-align: middle;
     }}
 
     .med-card {{
@@ -914,88 +921,207 @@ def inject_global_styles() -> None:
         margin-bottom: 0.5rem;
     }}
 
-    /* Field micro-label with inline SVG icon (Page 4) */
+    /* Field micro-label with inline SVG icon (Page 4) - clean spacing, zero clipping */
     .field-icon-label {{
         display: flex;
         align-items: center;
-        gap: 6px;
-        font-size: 0.84rem;
+        gap: 7px;
+        font-size: 0.87rem;
         font-weight: 600;
+        line-height: 1.35;
         color: {TEXT_PRIMARY};
-        margin-top: 0.35rem;
-        margin-bottom: -0.35rem;
+        margin-top: 0.42rem;
+        margin-bottom: 0.15rem;
+        padding-bottom: 2px;
         animation: textRevealWave 0.45s ease-out both;
     }}
 
-    /* Preset styling: Low = soft red, Moderate = standard red, High = dark red */
-    .preset-low button {{
-        background: linear-gradient(135deg, #FFE6E6 0%, #FFCACA 100%) !important;
+    /* Preset buttons via Streamlit native .st-key-* classes (Low=light red, Mod=red, High=dark red) */
+    .st-key-preset_low_btn button {{
+        background: linear-gradient(135deg, #FFE4E4 0%, #FFBDBD 100%) !important;
         border: 1.5px solid #E58C8C !important;
         color: #7E0D0D !important;
         font-weight: 700 !important;
+        border-radius: 12px !important;
+        padding: 0.64rem 1rem !important;
+        box-shadow: 0 4px 12px rgba(170, 19, 19, 0.10) !important;
     }}
-    .preset-low button:hover {{
-        background: linear-gradient(135deg, #FFD4D4 0%, #F7B2B2 100%) !important;
+    .st-key-preset_low_btn button:hover {{
+        background: linear-gradient(135deg, #FFD2D2 0%, #FFA3A3 100%) !important;
         border-color: #AA1313 !important;
+        transform: translateY(-2px) !important;
     }}
-    .preset-mod button {{
-        background: linear-gradient(135deg, #C82323 0%, #AA1313 100%) !important;
+    .st-key-preset_mod_btn button {{
+        background: linear-gradient(135deg, #CC2222 0%, #AA1313 100%) !important;
         border: 1.5px solid #AA1313 !important;
         color: #FFFFFF !important;
         font-weight: 700 !important;
+        border-radius: 12px !important;
+        padding: 0.64rem 1rem !important;
+        box-shadow: 0 6px 16px rgba(170, 19, 19, 0.24) !important;
     }}
-    .preset-mod button:hover {{
-        background: linear-gradient(135deg, #B51818 0%, #920E0E 100%) !important;
+    .st-key-preset_mod_btn button:hover {{
+        background: linear-gradient(135deg, #B51818 0%, #8E0E0E 100%) !important;
+        transform: translateY(-2px) !important;
     }}
-    .preset-high button {{
-        background: linear-gradient(135deg, #7E0D0D 0%, #4E0505 100%) !important;
-        border: 1.5px solid #4E0505 !important;
+    .st-key-preset_high_btn button {{
+        background: linear-gradient(135deg, #740A0A 0%, #4A0404 100%) !important;
+        border: 1.5px solid #4A0404 !important;
         color: #FFFFFF !important;
         font-weight: 700 !important;
+        border-radius: 12px !important;
+        padding: 0.64rem 1rem !important;
+        box-shadow: 0 6px 18px rgba(74, 4, 4, 0.34) !important;
     }}
-    .preset-high button:hover {{
-        background: linear-gradient(135deg, #640808 0%, #380303 100%) !important;
+    .st-key-preset_high_btn button:hover {{
+        background: linear-gradient(135deg, #5C0707 0%, #330202 100%) !important;
+        transform: translateY(-2px) !important;
     }}
 
-    /* Eye-catching primary Estimate button */
-    div[data-testid="stFormSubmitButton"] > button[kind="primary"] {{
-        background: linear-gradient(115deg, #7E0D0D 0%, #AA1313 45%, #D13B3B 70%, #AA1313 100%) !important;
-        background-size: 220% auto !important;
-        animation: shineSweep 4.5s linear infinite !important;
+    /* Eye-catching primary Estimate Stroke Risk button */
+    div[data-testid="stFormSubmitButton"] button {{
+        background: linear-gradient(110deg, #6E0A0A 0%, #AA1313 38%, #DC3535 55%, #AA1313 75%, #6E0A0A 100%) !important;
+        background-size: 240% auto !important;
+        animation: shineSweep 3.8s linear infinite !important;
         border: 2px solid #7E0D0D !important;
         color: #FFFFFF !important;
         font-family: 'Plus Jakarta Sans', sans-serif !important;
-        font-size: 1.02rem !important;
+        font-size: 1.08rem !important;
         font-weight: 800 !important;
-        letter-spacing: 0.02em !important;
-        padding: 0.72rem 1.4rem !important;
-        border-radius: 12px !important;
-        box-shadow: 0 10px 24px rgba(170, 19, 19, 0.30) !important;
+        letter-spacing: 0.03em !important;
+        text-transform: uppercase !important;
+        padding: 0.85rem 1.6rem !important;
+        border-radius: 14px !important;
+        box-shadow: 0 12px 28px rgba(170, 19, 19, 0.34) !important;
+        transition: transform 0.2s ease, box-shadow 0.2s ease !important;
     }}
-    div[data-testid="stFormSubmitButton"] > button[kind="primary"]:hover {{
-        transform: translateY(-2px) scale(1.008) !important;
-        box-shadow: 0 14px 30px rgba(170, 19, 19, 0.42) !important;
+    div[data-testid="stFormSubmitButton"] button:hover {{
+        transform: translateY(-2px) scale(1.01) !important;
+        box-shadow: 0 16px 34px rgba(170, 19, 19, 0.45) !important;
     }}
 
-    /* Individual Risk Result Card (Trading/Health Card style) */
-    .patient-result-card {{
+    /* Redesigned All-in-One Health Result Card */
+    .health-result-shell {{
         background: #FFFFFF;
-        border-radius: 18px;
-        padding: 1.4rem 1.55rem;
-        margin: 0.75rem 0 1.1rem 0;
-        box-shadow: 0 12px 30px rgba(45, 22, 18, 0.10);
-        animation: scalePop 0.42s ease-out both;
+        border-radius: 22px;
+        overflow: hidden;
+        margin: 0.9rem 0 1rem 0;
+        box-shadow: 0 16px 40px rgba(45, 22, 18, 0.12);
+        animation: scalePop 0.44s ease-out both;
+    }}
+    .health-result-header {{
+        padding: 1.55rem 1.85rem;
+        color: #FFFFFF;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1.4rem;
+        flex-wrap: wrap;
+    }}
+    .health-status-pill {{
+        display: inline-block;
+        background: rgba(255, 255, 255, 0.20);
+        border: 1px solid rgba(255, 255, 255, 0.38);
+        color: #FFFFFF;
+        padding: 4px 13px;
+        border-radius: 999px;
+        font-size: 0.76rem;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.8px;
+        margin-bottom: 0.45rem;
+    }}
+    .health-score-line {{
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        font-size: 2.05rem;
+        font-weight: 800;
+        line-height: 1.12;
+        color: #FFFFFF;
+        margin: 0;
+    }}
+    .health-sub-line {{
+        font-size: 0.95rem;
+        color: rgba(255, 255, 255, 0.92);
+        margin-top: 0.3rem;
+        font-weight: 500;
+    }}
+    .health-visual-pair {{
+        display: flex;
+        align-items: center;
+        gap: 1.1rem;
+    }}
+    .health-card-body {{
+        padding: 1.45rem 1.85rem 1.6rem 1.85rem;
+    }}
+    .health-drivers-heading {{
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        font-size: 1.08rem;
+        font-weight: 800;
+        letter-spacing: 0.2px;
+        margin: 0 0 0.85rem 0;
+    }}
+    .health-drivers-grid {{
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+        gap: 0.9rem;
     }}
     .top-driver-tile {{
         background: #FFFFFF;
-        border: 1px solid #E5E7EB;
-        border-radius: 12px;
-        padding: 0.8rem 0.9rem;
+        border-radius: 15px;
+        padding: 1.05rem 1.15rem;
         display: flex;
         align-items: center;
-        gap: 0.75rem;
-        box-shadow: 0 3px 10px rgba(0, 0, 0, 0.04);
-        height: 100%;
+        gap: 0.95rem;
+        box-shadow: 0 5px 16px rgba(0, 0, 0, 0.05);
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }}
+    .top-driver-tile:hover {{
+        transform: translateY(-2px);
+        box-shadow: 0 10px 22px rgba(0, 0, 0, 0.08);
+    }}
+    .top-driver-icon-badge {{
+        width: 56px;
+        height: 56px;
+        border-radius: 15px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }}
+    .top-driver-title {{
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        font-size: 1.08rem;
+        font-weight: 800;
+        color: {TEXT_PRIMARY};
+        line-height: 1.24;
+    }}
+    .top-driver-sub {{
+        font-size: 0.82rem;
+        color: {TEXT_SECONDARY};
+        margin-top: 0.16rem;
+        font-weight: 500;
+    }}
+    .health-other-note {{
+        font-size: 0.92rem;
+        color: {TEXT_SECONDARY};
+        background: #F8FAFC;
+        border: 1px dashed #CBD5E1;
+        border-radius: 10px;
+        padding: 0.68rem 1rem;
+        margin-top: 0.95rem;
+        font-style: italic;
+    }}
+    .health-card-warning {{
+        margin-top: 1rem;
+        background: linear-gradient(135deg, #FFE4E4 0%, #FECACA 100%);
+        border: 2.5px solid #991B1B;
+        border-left: 10px solid #7E0D0D;
+        border-radius: 14px;
+        padding: 1.1rem 1.3rem;
+        color: #5C0707;
+        display: flex;
+        align-items: center;
+        gap: 1.05rem;
     }}
 
     .ss-table-wrap {{
@@ -1280,44 +1406,197 @@ def get_mood_brain_svg(mood: str, size: int = 58) -> str:
     )
 
 
-def get_factor_icon_svg(var_name: str, size: int = 24) -> str:
-    """Small medical icon per clinical driver (age, glucose, hypertension, etc.)."""
+def get_subheading_icon_svg(kind: str) -> str:
+    """Varied clinical & analytical line SVG icons for section subheadings (not all brain!)."""
+    if kind == "filter":
+        return (
+            '<svg width="19" height="19" viewBox="0 0 24 24" fill="none">'
+            '<path d="M3 5 H21 L14 13 V19 L10 21 V13 L3 5 Z" stroke="#AA1313" stroke-width="2" stroke-linejoin="round"/>'
+            '</svg>'
+        )
+    if kind == "summary":
+        return (
+            '<svg width="19" height="19" viewBox="0 0 24 24" fill="none">'
+            '<rect x="3" y="4" width="8" height="7" rx="1.5" stroke="#AA1313" stroke-width="2"/>'
+            '<rect x="13" y="4" width="8" height="7" rx="1.5" stroke="#722410" stroke-width="2"/>'
+            '<rect x="3" y="13" width="8" height="7" rx="1.5" stroke="#722410" stroke-width="2"/>'
+            '<rect x="13" y="13" width="8" height="7" rx="1.5" stroke="#AA1313" stroke-width="2"/>'
+            '</svg>'
+        )
+    if kind == "signals":
+        return (
+            '<svg width="19" height="19" viewBox="0 0 24 24" fill="none">'
+            '<path d="M3 13 H6.5 L9 7 L13 17 L15.5 11 H21" stroke="#AA1313" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>'
+            '</svg>'
+        )
+    if kind == "journey":
+        return (
+            '<svg width="19" height="19" viewBox="0 0 24 24" fill="none">'
+            '<circle cx="5" cy="12" r="2.5" stroke="#AA1313" stroke-width="2"/>'
+            '<circle cx="12" cy="12" r="2.5" stroke="#722410" stroke-width="2"/>'
+            '<circle cx="19" cy="12" r="2.5" stroke="#AA1313" stroke-width="2"/>'
+            '<path d="M7.5 12 H9.5 M14.5 12 H16.5" stroke="#AA1313" stroke-width="2" stroke-linecap="round"/>'
+            '</svg>'
+        )
+    if kind == "benchmark":
+        return (
+            '<svg width="19" height="19" viewBox="0 0 24 24" fill="none">'
+            '<rect x="4" y="4" width="16" height="16" rx="2.5" stroke="#AA1313" stroke-width="2"/>'
+            '<path d="M4 10 H20 M10 10 V20" stroke="#722410" stroke-width="1.8"/>'
+            '</svg>'
+        )
+    if kind == "dictionary":
+        return (
+            '<svg width="19" height="19" viewBox="0 0 24 24" fill="none">'
+            '<path d="M4 5.5 C4 4.4 4.9 3.5 6 3.5 H11.5 C12.9 3.5 14 4.6 14 6 V19.5 C14 18.7 13.3 18 12.5 18 H4 V5.5 Z" stroke="#AA1313" stroke-width="1.9"/>'
+            '<path d="M20 5.5 C20 4.4 19.1 3.5 18 3.5 H12.5 C11.1 3.5 10 4.6 10 6 V19.5 C10 18.7 10.7 18 11.5 18 H20 V5.5 Z" stroke="#722410" stroke-width="1.9"/>'
+            '</svg>'
+        )
+    if kind == "threshold":
+        return (
+            '<svg width="19" height="19" viewBox="0 0 24 24" fill="none">'
+            '<path d="M4 16 H20 M12 4 V20 M8 8 L12 4 L16 8" stroke="#AA1313" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'
+            '</svg>'
+        )
+    if kind == "test":
+        return (
+            '<svg width="19" height="19" viewBox="0 0 24 24" fill="none">'
+            '<path d="M9 3 H15 M10 3 V8.5 L5.5 16.5 C4.9 17.6 5.7 19 7 19 H17 C18.3 19 19.1 17.6 18.5 16.5 L14 8.5 V3" stroke="#AA1313" stroke-width="2" stroke-linejoin="round"/>'
+            '</svg>'
+        )
+    if kind == "shap":
+        return (
+            '<svg width="19" height="19" viewBox="0 0 24 24" fill="none">'
+            '<circle cx="11" cy="11" r="6.5" stroke="#AA1313" stroke-width="2"/>'
+            '<path d="M16 16 L21 21" stroke="#722410" stroke-width="2.2" stroke-linecap="round"/>'
+            '</svg>'
+        )
+    if kind == "risk":
+        return (
+            '<svg width="19" height="19" viewBox="0 0 24 24" fill="none">'
+            '<path d="M12 20 C12 20 4 14.8 4 9.2 C4 6.5 6.1 4.5 8.6 4.5 C10.2 4.5 11.4 5.3 12 6.5 C12.6 5.3 13.8 4.5 15.4 4.5 C17.9 4.5 20 6.5 20 9.2 C20 14.8 12 20 12 20 Z" stroke="#AA1313" stroke-width="2"/>'
+            '<path d="M8 11.5 H10.2 L11.3 9.2 L12.7 13.8 L13.8 11.5 H16" stroke="#722410" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>'
+            '</svg>'
+        )
+    return (
+        '<svg width="19" height="19" viewBox="0 0 24 24" fill="none">'
+        '<path d="M5 19 V12 M12 19 V6 M19 19 V10" stroke="#AA1313" stroke-width="2.4" stroke-linecap="round"/>'
+        '</svg>'
+    )
+
+
+def get_factor_icon_svg(var_name: str, size: int = 24, stroke_color: str = "#AA1313") -> str:
+    """Dedicated crisp SVG icon for every clinical field & SHAP driver (reused in Form & Result Card)."""
     if var_name == "age":
         return (
             f'<svg width="{size}" height="{size}" viewBox="0 0 24 24" fill="none">'
-            '<circle cx="12" cy="12" r="9" stroke="#AA1313" stroke-width="2"/>'
-            '<path d="M12 7 V12 L15.5 14" stroke="#AA1313" stroke-width="2" stroke-linecap="round"/>'
+            f'<circle cx="12" cy="12" r="9" stroke="{stroke_color}" stroke-width="2"/>'
+            f'<path d="M12 7 V12 L15.5 14" stroke="{stroke_color}" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>'
+            '</svg>'
+        )
+    if var_name == "gender":
+        return (
+            f'<svg width="{size}" height="{size}" viewBox="0 0 24 24" fill="none">'
+            f'<circle cx="9" cy="11" r="4" stroke="{stroke_color}" stroke-width="1.9"/>'
+            f'<path d="M9 15 V21 M6.5 18.5 H11.5" stroke="{stroke_color}" stroke-width="1.9" stroke-linecap="round"/>'
+            f'<circle cx="15.5" cy="12.5" r="3.8" stroke="#722410" stroke-width="1.9"/>'
+            f'<path d="M18.2 9.8 L21 7 M18 7 H21 V10" stroke="#722410" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>'
+            '</svg>'
+        )
+    if var_name == "ever_married":
+        return (
+            f'<svg width="{size}" height="{size}" viewBox="0 0 24 24" fill="none">'
+            f'<circle cx="9.2" cy="14" r="5" stroke="{stroke_color}" stroke-width="1.9"/>'
+            f'<circle cx="15.2" cy="14" r="5" stroke="#722410" stroke-width="1.9"/>'
+            f'<polygon points="15.2,5.5 17.6,7.6 15.2,9.4 12.8,7.6" fill="#FFE4E4" stroke="{stroke_color}" stroke-width="1.5" stroke-linejoin="round"/>'
+            '</svg>'
+        )
+    if var_name == "work_type":
+        return (
+            f'<svg width="{size}" height="{size}" viewBox="0 0 24 24" fill="none">'
+            f'<circle cx="15" cy="8.5" r="3.2" stroke="{stroke_color}" stroke-width="1.8"/>'
+            f'<path d="M15 3.8 V5.2 M15 11.8 V13.2 M10.3 8.5 H11.7 M18.3 8.5 H19.7 M11.7 5.2 L12.7 6.2 M17.3 10.8 L18.3 11.8 M18.3 5.2 L17.3 6.2 M12.7 10.8 L11.7 11.8" stroke="{stroke_color}" stroke-width="1.5" stroke-linecap="round"/>'
+            f'<path d="M3 16.5 H10.5 L13.5 18 H19.5 C20.4 18 21 18.7 20.6 19.5 C20.3 20.1 19.7 20.5 19 20.5 H10.5 L6.5 19 H3 V16.5 Z" stroke="#722410" stroke-width="1.8" stroke-linejoin="round"/>'
+            '</svg>'
+        )
+    if var_name == "residence_type":
+        return (
+            f'<svg width="{size}" height="{size}" viewBox="0 0 24 24" fill="none">'
+            f'<path d="M3.5 11.5 L12 4.5 L20.5 11.5" stroke="{stroke_color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'
+            f'<path d="M6 10.5 V19.5 H18 V10.5" stroke="{stroke_color}" stroke-width="2" stroke-linejoin="round"/>'
+            f'<rect x="10" y="14" width="4" height="5.5" stroke="#722410" stroke-width="1.8"/>'
             '</svg>'
         )
     if var_name == "avg_glucose_level":
         return (
             f'<svg width="{size}" height="{size}" viewBox="0 0 24 24" fill="none">'
-            '<path d="M12 3 C12 3 6 10 6 14.2 C6 17.6 8.7 20.3 12 20.3 C15.3 20.3 18 17.6 18 14.2 C18 10 12 3 12 3 Z" stroke="#AA1313" stroke-width="2"/>'
-            '<path d="M12 11 V17 M9 14 H15" stroke="#AA1313" stroke-width="2" stroke-linecap="round"/>'
+            f'<path d="M12 3 C12 3 6 10 6 14.2 C6 17.6 8.7 20.3 12 20.3 C15.3 20.3 18 17.6 18 14.2 C18 10 12 3 12 3 Z" stroke="{stroke_color}" stroke-width="2"/>'
+            f'<path d="M12 11 V17 M9 14 H15" stroke="{stroke_color}" stroke-width="2" stroke-linecap="round"/>'
             '</svg>'
         )
-    if var_name in ("hypertension", "heart_disease"):
+    if var_name in ("weight", "bmi"):
         return (
             f'<svg width="{size}" height="{size}" viewBox="0 0 24 24" fill="none">'
-            '<path d="M12 20 C12 20 4 14.8 4 9.2 C4 6.5 6.1 4.5 8.6 4.5 C10.2 4.5 11.4 5.3 12 6.5 C12.6 5.3 13.8 4.5 15.4 4.5 C17.9 4.5 20 6.5 20 9.2 C20 14.8 12 20 12 20 Z" stroke="#AA1313" stroke-width="2"/>'
+            f'<rect x="3.5" y="4" width="17" height="16.5" rx="3" stroke="{stroke_color}" stroke-width="2"/>'
+            f'<path d="M8 11.5 A4 4 0 0 1 16 11.5" stroke="#722410" stroke-width="1.9" stroke-linecap="round"/>'
+            f'<path d="M12 11.5 L14.5 8.2" stroke="{stroke_color}" stroke-width="2" stroke-linecap="round"/>'
+            f'<circle cx="12" cy="11.5" r="1.2" fill="{stroke_color}"/>'
+            f'<path d="M7.5 16.5 H16.5" stroke="#722410" stroke-width="1.7" stroke-linecap="round"/>'
+            '</svg>'
+        )
+    if var_name == "height":
+        return (
+            f'<svg width="{size}" height="{size}" viewBox="0 0 24 24" fill="none">'
+            f'<rect x="8" y="3" width="8" height="18" rx="1.8" stroke="{stroke_color}" stroke-width="2"/>'
+            f'<path d="M8 7 H12 M8 10.5 H10.8 M8 14 H12 M8 17.5 H10.8" stroke="#722410" stroke-width="1.8" stroke-linecap="round"/>'
+            '</svg>'
+        )
+    if var_name == "hypertension":
+        return (
+            f'<svg width="{size}" height="{size}" viewBox="0 0 24 24" fill="none">'
+            f'<path d="M12 20 C12 20 4 14.8 4 9.2 C4 6.5 6.1 4.5 8.6 4.5 C10.2 4.5 11.4 5.3 12 6.5 C12.6 5.3 13.8 4.5 15.4 4.5 C17.9 4.5 20 6.5 20 9.2 C20 14.8 12 20 12 20 Z" stroke="{stroke_color}" stroke-width="2" fill="rgba(170,19,19,0.08)"/>'
+            f'<path d="M7 11.5 H9.8 L11 8.8 L12.8 14 L14.2 11.5 H17" stroke="{stroke_color}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>'
+            '</svg>'
+        )
+    if var_name == "heart_disease":
+        return (
+            f'<svg width="{size}" height="{size}" viewBox="0 0 24 24" fill="none">'
+            f'<path d="M12 20 C12 20 4 14.8 4 9.2 C4 6.5 6.1 4.5 8.6 4.5 C10.2 4.5 11.4 5.3 12 6.5 C12.6 5.3 13.8 4.5 15.4 4.5 C17.9 4.5 20 6.5 20 9.2 C20 14.8 12 20 12 20 Z" stroke="{stroke_color}" stroke-width="2"/>'
             '</svg>'
         )
     if var_name == "smoking_status":
         return (
             f'<svg width="{size}" height="{size}" viewBox="0 0 24 24" fill="none">'
-            '<rect x="3" y="14" width="14" height="4" rx="1" stroke="#AA1313" stroke-width="1.8"/>'
-            '<path d="M19 14 V18 M17 10 C17 8 19 8 19 6 C19 4.5 20.5 4.5 20.5 3" stroke="#722410" stroke-width="1.8" stroke-linecap="round"/>'
+            f'<rect x="3" y="14" width="14" height="4" rx="1" stroke="{stroke_color}" stroke-width="1.9"/>'
+            f'<path d="M7 14 V18 M19 14 V18 M17 10 C17 8 19 8 19 6 C19 4.5 20.5 4.5 20.5 3" stroke="#722410" stroke-width="1.8" stroke-linecap="round"/>'
             '</svg>'
         )
-    return get_brain_badge_svg(size=size)
+    return get_brain_badge_svg(size=size, stroke_color=stroke_color)
 
 
-def get_warning_sign_svg(size: int = 44) -> str:
+def get_radial_gauge_svg(prob: float, thr_used: float, main_color: str, size: int = 110) -> str:
+    """Crisp circular progress ring SVG embedded directly inside the Result Card."""
+    pct = max(0.0, min(100.0, prob * 100.0))
+    r = 42.0
+    circ = 2.0 * 3.14159265 * r
+    offset = circ * (1.0 - pct / 100.0)
+    return (
+        f'<svg width="{size}" height="{size}" viewBox="0 0 108 108" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Risk percentage ring">'
+        f'<circle cx="54" cy="54" r="{r}" fill="rgba(255,255,255,0.12)" stroke="rgba(255,255,255,0.28)" stroke-width="9"/>'
+        f'<circle cx="54" cy="54" r="{r}" fill="none" stroke="#FFFFFF" stroke-width="9" stroke-linecap="round" '
+        f'stroke-dasharray="{circ:.2f}" stroke-dashoffset="{offset:.2f}" transform="rotate(-90 54 54)"/>'
+        f'<text x="54" y="51" text-anchor="middle" fill="#FFFFFF" font-family="Inter,sans-serif" font-size="21" font-weight="800">{pct:.1f}%</text>'
+        f'<text x="54" y="68" text-anchor="middle" fill="rgba(255,255,255,0.88)" font-family="Inter,sans-serif" font-size="9.5" font-weight="600">CUTOFF {thr_used*100:.0f}%</text>'
+        '</svg>'
+    )
+
+
+def get_warning_sign_svg(size: int = 52) -> str:
     return (
         f'<svg width="{size}" height="{size}" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Warning sign">'
-        '<path d="M12 2.8 L22 20.2 C22.4 20.9 21.9 21.8 21.1 21.8 H2.9 C2.1 21.8 1.6 20.9 2.0 20.2 L12 2.8 Z" fill="#DC2626" stroke="#7E0D0D" stroke-width="2" stroke-linejoin="round"/>'
-        '<path d="M12 8.6 V14.2" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round"/>'
-        '<circle cx="12" cy="17.6" r="1.4" fill="#FFFFFF"/>'
+        '<path d="M12 2.4 L22.2 20.4 C22.6 21.1 22.1 22 21.3 22 H2.7 C1.9 22 1.4 21.1 1.8 20.4 L12 2.4 Z" fill="#DC2626" stroke="#7E0D0D" stroke-width="1.9" stroke-linejoin="round"/>'
+        '<path d="M12 8.2 V14.2" stroke="#FFFFFF" stroke-width="2.7" stroke-linecap="round"/>'
+        '<circle cx="12" cy="17.8" r="1.5" fill="#FFFFFF"/>'
         '</svg>'
     )
 
@@ -1383,15 +1662,15 @@ def get_white_icon_svg(kind: str, size: int = 30) -> str:
     )
 
 
-def render_section_heading(title: str, subtitle: str = "", eyebrow: str = "") -> None:
+def render_section_heading(title: str, subtitle: str = "", eyebrow: str = "", icon_kind: str = "dive") -> None:
     eyebrow_html = f'<div class="section-eyebrow">{html_lib.escape(eyebrow)}</div>' if eyebrow else ""
     sub_html = f'<p class="section-sub">{html_lib.escape(subtitle)}</p>' if subtitle else ""
-    brain_svg = get_brain_badge_svg(size=20)
+    icon_svg = get_subheading_icon_svg(icon_kind)
     render_html(
         f'<div class="section-heading-wrap">'
         f'{eyebrow_html}'
         f'<div class="section-title-row">'
-        f'<span class="section-icon-badge">{brain_svg}</span>'
+        f'<span class="section-icon-badge">{icon_svg}</span>'
         f'<div class="section-title-grad">{html_lib.escape(title)}</div>'
         f'</div>'
         f'{sub_html}</div>'
@@ -1401,7 +1680,7 @@ def render_section_heading(title: str, subtitle: str = "", eyebrow: str = "") ->
 def render_field_icon_label(text: str, icon_kind: str) -> None:
     render_html(
         f'<div class="field-icon-label">'
-        f'{get_factor_icon_svg(icon_kind, size=17)}'
+        f'{get_factor_icon_svg(icon_kind, size=18)}'
         f'<span>{html_lib.escape(text)}</span>'
         f'</div>'
     )
@@ -1466,7 +1745,27 @@ def render_styled_table(
     highlight_set = set(highlight_rows or [])
     badge_set = set(badge_cols or [])
 
-    ths = "".join(f"<th>{html_lib.escape(str(col).replace('_', ' '))}</th>" for col in df.columns)
+    col_en_map = {
+        "variabel": "Variable",
+        "uji": "Statistical Test",
+        "statistik": "Test Statistic",
+        "p_value": "p-value",
+        "effect_size": "Effect Size",
+        "p_adj_bh": "BH-Adjusted p-value",
+        "p_adj": "Adjusted p-value",
+        "signifikan_(adj<0.05)": "Significant (adj < 0.05)",
+        "signifikan": "Significant",
+        "mutual_info": "Mutual Information",
+        "skenario": "Imbalance Strategy",
+        "fitur": "Feature",
+        "metode": "Method",
+        "korelasi": "Correlation",
+    }
+    def _clean_header(c: Any) -> str:
+        raw = str(c).strip()
+        return col_en_map.get(raw.lower(), raw.replace("_", " "))
+
+    ths = "".join(f"<th>{html_lib.escape(_clean_header(col))}</th>" for col in df.columns)
     rows_html: List[str] = []
 
     for r_idx, (_, row) in enumerate(df.iterrows()):
@@ -1924,112 +2223,149 @@ def _load_pil_font(size: int, bold: bool = False) -> ImageFont.ImageFont:
         return ImageFont.load_default()
 
 
+def _draw_pil_factor_icon(draw: ImageDraw.ImageDraw, var_code: str, cx: int, cy: int, color: str) -> None:
+    """Draw clean vector-style clinical icons directly on the Pillow PNG card."""
+    if var_code == "age":
+        draw.ellipse([cx - 20, cy - 20, cx + 20, cy + 20], outline=color, width=4)
+        draw.line([cx, cy - 11, cx, cy], fill=color, width=4)
+        draw.line([cx, cy, cx + 9, cy + 6], fill=color, width=4)
+    elif var_code == "avg_glucose_level":
+        draw.polygon([(cx, cy - 21), (cx - 14, cy + 2), (cx + 14, cy + 2)], fill=color)
+        draw.ellipse([cx - 14, cy - 5, cx + 14, cy + 21], fill=color)
+        draw.line([cx, cy + 1, cx, cy + 14], fill="#FFFFFF", width=3)
+        draw.line([cx - 6, cy + 7, cx + 6, cy + 7], fill="#FFFFFF", width=3)
+    elif var_code in ("hypertension", "heart_disease"):
+        draw.ellipse([cx - 18, cy - 15, cx + 2, cy + 5], fill=color)
+        draw.ellipse([cx - 2, cy - 15, cx + 18, cy + 5], fill=color)
+        draw.polygon([(cx - 17, cy - 2), (cx + 17, cy - 2), (cx, cy + 20)], fill=color)
+        if var_code == "hypertension":
+            draw.line([(cx - 11, cy), (cx - 4, cy), (cx - 1, cy - 7), (cx + 3, cy + 7), (cx + 6, cy), (cx + 11, cy)], fill="#FFFFFF", width=3)
+    elif var_code == "ever_married":
+        draw.ellipse([cx - 19, cy - 8, cx + 3, cy + 14], outline=color, width=4)
+        draw.ellipse([cx - 3, cy - 8, cx + 19, cy + 14], outline=color, width=4)
+        draw.polygon([(cx + 8, cy - 18), (cx + 14, cy - 12), (cx + 8, cy - 6), (cx + 2, cy - 12)], fill=color)
+    elif var_code == "residence_type":
+        draw.polygon([(cx, cy - 19), (cx - 20, cy - 1), (cx + 20, cy - 1)], outline=color, fill=color)
+        draw.rectangle([cx - 13, cy - 1, cx + 13, cy + 18], outline=color, width=4)
+        draw.rectangle([cx - 4, cy + 6, cx + 4, cy + 18], fill=color)
+    elif var_code == "smoking_status":
+        draw.rectangle([cx - 20, cy + 4, cx + 10, cy + 14], outline=color, width=4)
+        draw.line([cx + 15, cy + 4, cx + 15, cy + 14], fill=color, width=4)
+        draw.arc([cx + 4, cy - 16, cx + 18, cy], start=270, end=90, fill=color, width=3)
+    elif var_code == "work_type":
+        draw.rounded_rectangle([cx - 18, cy - 8, cx + 18, cy + 16], radius=5, outline=color, width=4)
+        draw.rectangle([cx - 7, cy - 16, cx + 7, cy - 8], outline=color, width=4)
+        draw.line([cx - 18, cy + 2, cx + 18, cy + 2], fill=color, width=3)
+    elif var_code in ("bmi", "weight"):
+        draw.rounded_rectangle([cx - 18, cy - 18, cx + 18, cy + 18], radius=6, outline=color, width=4)
+        draw.arc([cx - 11, cy - 10, cx + 11, cy + 10], start=180, end=360, fill=color, width=3)
+        draw.line([cx, cy + 1, cx + 7, cy - 7], fill=color, width=3)
+    else:
+        draw.ellipse([cx - 17, cy - 17, cx + 17, cy + 17], outline=color, width=4)
+        draw.ellipse([cx - 5, cy - 5, cx + 5, cy + 5], fill=color)
+
+
 def generate_result_card_png(
     prob: float,
     thr_used: float,
     risk_tier: str,
     tier_label: str,
-    top_3_labels: List[str],
-    other_share_pct: Optional[float],
+    top_3_items: List[Tuple[str, str]],
+    other_note_text: str,
     warning_text: str,
 ) -> bytes:
-    """Render a crisp health-card style PNG using pure Pillow (no extra plotting libraries)."""
+    """Render a polished health-status card PNG using pure Pillow (no extra dependencies)."""
     theme_map = {
-        "high": ("#7F1D1D", "#DC2626", "#FEF2F2", "#FCA5A5"),
-        "moderate": ("#92400E", "#F59E0B", "#FFFBEB", "#FCD34D"),
-        "low": ("#065F46", "#108981", "#ECFDF5", "#6EE7B7"),
+        "high": ("#881313", "#DC2626", "#FEF2F2", "#FCA5A5"),
+        "moderate": ("#B45309", "#F59E0B", "#FFFBEB", "#FCD34D"),
+        "low": ("#047857", "#108981", "#ECFDF5", "#6EE7B7"),
     }
     dark_c, main_c, soft_c, border_c = theme_map.get(risk_tier, theme_map["moderate"])
 
-    W, H = 1500, 920
-    img = Image.new("RGB", (W, H), "#F8F9FB")
+    W, H = 1600, 1020
+    img = Image.new("RGB", (W, H), "#F4F6F9")
     draw = ImageDraw.Draw(img)
 
-    f_eyebrow = _load_pil_font(22, bold=True)
-    f_score = _load_pil_font(44, bold=True)
-    f_sub = _load_pil_font(24, bold=False)
-    f_sec = _load_pil_font(28, bold=True)
-    f_tile = _load_pil_font(26, bold=True)
-    f_tag = _load_pil_font(21, bold=True)
-    f_note = _load_pil_font(22, bold=False)
-    f_warn_t = _load_pil_font(24, bold=True)
-    f_warn_b = _load_pil_font(20, bold=False)
-    f_bang = _load_pil_font(40, bold=True)
+    f_pill = _load_pil_font(22, bold=True)
+    f_score = _load_pil_font(52, bold=True)
+    f_sub = _load_pil_font(26, bold=False)
+    f_sec = _load_pil_font(30, bold=True)
+    f_tile = _load_pil_font(28, bold=True)
+    f_note = _load_pil_font(23, bold=False)
+    f_warn_t = _load_pil_font(26, bold=True)
+    f_warn_b = _load_pil_font(21, bold=False)
+    f_ring = _load_pil_font(34, bold=True)
+    f_ring_s = _load_pil_font(16, bold=True)
+    f_bang = _load_pil_font(48, bold=True)
 
     # Outer card
-    draw.rounded_rectangle([36, 32, W - 36, H - 32], radius=32, fill="#FFFFFF", outline=border_c, width=4)
+    draw.rounded_rectangle([36, 32, W - 36, H - 32], radius=36, fill="#FFFFFF", outline=border_c, width=5)
 
-    # Top colored header banner
-    draw.rounded_rectangle([36, 32, W - 36, 250], radius=32, fill=dark_c)
-    draw.rectangle([36, 210, W - 36, 250], fill=dark_c)
+    # Header band
+    draw.rounded_rectangle([36, 32, W - 36, 290], radius=36, fill=dark_c)
+    draw.rectangle([36, 240, W - 36, 290], fill=dark_c)
 
-    draw.text((86, 62), "STROKESCOPE  |  INDIVIDUAL STROKE RISK CARD", font=f_eyebrow, fill="#FFE4E4")
-    draw.text((86, 108), f"Risk score {prob:.2f} ({prob * 100:.1f}%)", font=f_score, fill="#FFFFFF")
-    draw.text((86, 172), f"{tier_label}  |  Cutoff: {thr_used:.2f} ({thr_used * 100:.0f}%)", font=f_sub, fill="#FFF2F2")
+    # "YOUR STATUS" pill
+    draw.rounded_rectangle([88, 66, 315, 108], radius=21, fill=main_c)
+    draw.text((114, 74), "YOUR STATUS", font=f_pill, fill="#FFFFFF")
 
-    # Expressive brain emblem on right side of header
-    cx, cy = W - 155, 142
-    draw.ellipse([cx - 66, cy - 66, cx + 66, cy + 66], fill=soft_c, outline="#FFFFFF", width=4)
-    draw.ellipse([cx - 46, cy - 36, cx + 2, cy + 32], fill="#FFFFFF", outline=dark_c, width=3)
-    draw.ellipse([cx - 2, cy - 36, cx + 46, cy + 32], fill="#FFFFFF", outline=dark_c, width=3)
-    draw.line([cx, cy - 36, cx, cy + 40], fill=dark_c, width=3)
-    draw.ellipse([cx - 24, cy - 12, cx - 14, cy - 2], fill=dark_c)
-    draw.ellipse([cx + 14, cy - 12, cx + 24, cy - 2], fill=dark_c)
+    draw.text((88, 126), f"Risk score {prob:.2f}", font=f_score, fill="#FFFFFF")
+    draw.text((88, 198), f"{tier_label}", font=f_sub, fill="#FFF5F5")
+    draw.text((88, 236), f"StrokeScope Clinical Risk Summary  |  Cutoff: {thr_used:.2f}", font=_load_pil_font(20), fill="#FFE4E4")
+
+    # Circular percentage ring on header right-center
+    rx, ry, rr = W - 330, 162, 76
+    draw.ellipse([rx - rr, ry - rr, rx + rr, ry + rr], outline="#FFFFFF", width=3)
+    draw.arc([rx - rr + 8, ry - rr + 8, rx + rr - 8, ry + rr - 8], start=0, end=360, fill="#FFFFFF", width=12)
+    sweep_deg = max(8, int(round(prob * 360)))
+    draw.arc([rx - rr + 8, ry - rr + 8, rx + rr - 8, ry + rr - 8], start=-90, end=-90 + sweep_deg, fill=soft_c, width=14)
+    pct_str = f"{prob * 100:.1f}%"
+    draw.text((rx - 52, ry - 26), pct_str, font=f_ring, fill="#FFFFFF")
+    draw.text((rx - 44, ry + 18), "RISK SCORE", font=f_ring_s, fill="#FFE4E4")
+
+    # Expressive brain emblem on far right of header
+    cx, cy = W - 142, 162
+    draw.ellipse([cx - 72, cy - 72, cx + 72, cy + 72], fill=soft_c, outline="#FFFFFF", width=5)
+    draw.ellipse([cx - 50, cy - 40, cx + 2, cy + 36], fill="#FFFFFF", outline=dark_c, width=4)
+    draw.ellipse([cx - 2, cy - 40, cx + 50, cy + 36], fill="#FFFFFF", outline=dark_c, width=4)
+    draw.line([cx, cy - 40, cx, cy + 44], fill=dark_c, width=4)
+    draw.ellipse([cx - 26, cy - 13, cx - 15, cy - 2], fill=dark_c)
+    draw.ellipse([cx + 15, cy - 13, cx + 26, cy - 2], fill=dark_c)
     if risk_tier == "high":
-        draw.line([cx - 30, cy - 20, cx - 12, cy - 14], fill=dark_c, width=3)
-        draw.line([cx + 30, cy - 20, cx + 12, cy - 14], fill=dark_c, width=3)
-        draw.arc([cx - 18, cy + 6, cx + 18, cy + 28], start=200, end=340, fill=dark_c, width=4)
+        draw.line([cx - 32, cy - 22, cx - 13, cy - 15], fill=dark_c, width=4)
+        draw.line([cx + 32, cy - 22, cx + 13, cy - 15], fill=dark_c, width=4)
+        draw.arc([cx - 20, cy + 8, cx + 20, cy + 30], start=200, end=340, fill=dark_c, width=5)
     elif risk_tier == "moderate":
-        draw.line([cx - 18, cy + 14, cx + 18, cy + 14], fill=dark_c, width=4)
+        draw.line([cx - 20, cy + 16, cx + 20, cy + 16], fill=dark_c, width=5)
     else:
-        draw.arc([cx - 20, cy - 2, cx + 20, cy + 24], start=15, end=165, fill=dark_c, width=4)
+        draw.arc([cx - 22, cy - 2, cx + 22, cy + 28], start=15, end=165, fill=dark_c, width=5)
 
     # Top 3 SHAP Drivers section
-    draw.text((86, 286), "Top 3 SHAP Drivers for This Patient", font=f_sec, fill=dark_c)
+    draw.text((88, 324), "Top 3 SHAP Drivers for This Patient", font=f_sec, fill=dark_c)
 
-    def _infer_badge_tag(label_txt: str) -> str:
-        low = label_txt.lower()
-        if "age" in low:
-            return "AGE"
-        if "glucose" in low:
-            return "GLC"
-        if "hyper" in low:
-            return "HYP"
-        if "heart" in low:
-            return "HRT"
-        if "smok" in low:
-            return "SMK"
-        if "bmi" in low:
-            return "BMI"
-        return "FTR"
+    y_cur = 382
+    for v_code, label_txt in top_3_items[:3]:
+        draw.rounded_rectangle([88, y_cur, W - 88, y_cur + 96], radius=20, fill=soft_c, outline=border_c, width=3)
+        draw.rounded_rectangle([110, y_cur + 14, 178, y_cur + 82], radius=16, fill="#FFFFFF", outline=border_c, width=2)
+        _draw_pil_factor_icon(draw, v_code, 144, y_cur + 48, dark_c)
+        draw.text((206, y_cur + 30), label_txt, font=f_tile, fill="#1F2937")
+        y_cur += 114
 
-    y_cur = 340
-    for label_txt in top_3_labels[:3]:
-        draw.rounded_rectangle([86, y_cur, W - 86, y_cur + 84], radius=16, fill=soft_c, outline=border_c, width=2)
-        tag = _infer_badge_tag(label_txt)
-        draw.rounded_rectangle([108, y_cur + 18, 206, y_cur + 66], radius=12, fill=dark_c)
-        draw.text((130, y_cur + 30), tag, font=f_tag, fill="#FFFFFF")
-        draw.text((232, y_cur + 26), label_txt, font=f_tile, fill="#1F2937")
-        y_cur += 102
+    # Other factors note
+    draw.rounded_rectangle([88, y_cur + 4, W - 88, y_cur + 56], radius=12, fill="#F8FAFC", outline="#CBD5E1", width=2)
+    draw.text((112, y_cur + 17), other_note_text[:115], font=f_note, fill="#475569")
 
-    other_txt = (
-        f"Note: Other factors account for only {other_share_pct:.1f}% of total impact."
-        if other_share_pct is not None
-        else "Note: Remaining factors contribute smaller individual shifts."
-    )
-    draw.text((86, y_cur + 4), other_txt, font=f_note, fill="#6B5A56")
+    # Huge Prominent Warning Banner at bottom
+    wy0, wy1 = H - 210, H - 62
+    draw.rounded_rectangle([88, wy0, W - 88, wy1], radius=22, fill="#FEE2E2", outline="#991B1B", width=5)
+    tx, ty = 162, (wy0 + wy1) // 2
+    draw.polygon([(tx, ty - 48), (tx - 50, ty + 40), (tx + 50, ty + 40)], fill="#DC2626", outline="#7F1D1D")
+    draw.text((tx - 10, ty - 20), "!", font=f_bang, fill="#FFFFFF")
 
-    # Prominent Warning Banner at bottom
-    wy0, wy1 = H - 206, H - 64
-    draw.rounded_rectangle([86, wy0, W - 86, wy1], radius=18, fill="#FEE2E2", outline="#991B1B", width=4)
-    tx, ty = 152, (wy0 + wy1) // 2
-    draw.polygon([(tx, ty - 40), (tx - 42, ty + 34), (tx + 42, ty + 34)], fill="#DC2626", outline="#7F1D1D")
-    draw.text((tx - 8, ty - 16), "!", font=f_bang, fill="#FFFFFF")
-
-    draw.text((222, wy0 + 18), "WARNING: SCREENING TOOL, NOT A MEDICAL DIAGNOSIS", font=f_warn_t, fill="#7F1D1D")
-    wrapped = textwrap.wrap(warning_text, width=92)[:2]
+    draw.text((240, wy0 + 22), "WARNING: SCREENING TOOL, NOT A MEDICAL DIAGNOSIS", font=f_warn_t, fill="#7F1D1D")
+    wrapped = textwrap.wrap(warning_text, width=88)[:2]
     for i, line in enumerate(wrapped):
-        draw.text((222, wy0 + 54 + i * 28), line, font=f_warn_b, fill="#7F1D1D")
+        draw.text((240, wy0 + 62 + i * 30), line, font=f_warn_b, fill="#7F1D1D")
 
     buf = io.BytesIO()
     img.save(buf, format="PNG", optimize=True)
@@ -2147,7 +2483,7 @@ def render_page_data_overview(df: Optional[pd.DataFrame], data_err: Optional[str
 
     col_data, col_ref = st.columns([1.15, 1], gap="large")
     with col_data:
-        render_section_heading("Dataset Overview & Preview", eyebrow="SOURCE & RECORDS")
+        render_section_heading("Dataset Overview & Preview", eyebrow="SOURCE & RECORDS", icon_kind="benchmark")
         render_html(
             f'<div class="med-card" style="padding:1.05rem 1.25rem;margin-bottom:0.75rem;">'
             f'<p class="text-anim" style="font-size:0.89rem;line-height:1.58;color:{TEXT_PRIMARY};margin:0 0 0.85rem 0;">'
@@ -2174,7 +2510,7 @@ def render_page_data_overview(df: Optional[pd.DataFrame], data_err: Optional[str
         render_styled_table(prev_df.head(50), badge_cols=["stroke"], max_height=340, float_decimals=1)
 
     with col_ref:
-        render_section_heading("Clinical Reference", eyebrow="VARIABLE DICTIONARY")
+        render_section_heading("Clinical Reference", eyebrow="VARIABLE DICTIONARY", icon_kind="dictionary")
         st.caption("Plain-English guide to each column in the cleaned dataset.")
         dict_df = pd.DataFrame(
             [
@@ -2197,7 +2533,7 @@ def render_page_data_overview(df: Optional[pd.DataFrame], data_err: Optional[str
 
     st.markdown("<div style='height:0.65rem;'></div>", unsafe_allow_html=True)
 
-    render_section_heading(CONTENT["p1_cleaning_title"], CONTENT["p1_cleaning_sub"], eyebrow="DATA QUALITY PIPELINE")
+    render_section_heading(CONTENT["p1_cleaning_title"], CONTENT["p1_cleaning_sub"], eyebrow="DATA QUALITY PIPELINE", icon_kind="journey")
     steps = CONTENT["p1_cleaning_steps"]
     st.session_state.setdefault("cleaning_step_idx", 0)
     st.session_state.setdefault("clean_slider_widget", st.session_state["cleaning_step_idx"])
@@ -2255,7 +2591,7 @@ def render_page_data_overview(df: Optional[pd.DataFrame], data_err: Optional[str
         f'</div>'
     )
 
-    render_section_heading(CONTENT["p1_knn_title"], eyebrow="IMPUTATION BENCHMARK")
+    render_section_heading(CONTENT["p1_knn_title"], eyebrow="IMPUTATION BENCHMARK", icon_kind="dive")
     rmse_df = load_imputation_rmse()
     c_bar, c_txt = st.columns([1.45, 1], gap="large")
     plot_rmse = rmse_df.sort_values("RMSE", ascending=False).reset_index(drop=True)
@@ -2394,6 +2730,7 @@ def render_page_eda(df: Optional[pd.DataFrame], data_err: Optional[str]) -> None
         "Interactive Cohort Filter Panel",
         "Filter patients below to update the summary cards and charts.",
         eyebrow="COHORT CONTROLS",
+        icon_kind="filter",
     )
 
     with st.container(border=True):
@@ -2450,7 +2787,7 @@ def render_page_eda(df: Optional[pd.DataFrame], data_err: Optional[str]) -> None
     g0_med = dff.loc[dff["stroke"] == 0, "avg_glucose_level"].median() if (dff["stroke"] == 0).any() else np.nan
 
     # 2) SUMMARY
-    render_section_heading("SUMMARY", "Key cohort metrics at a glance.", eyebrow="COHORT HIGHLIGHTS")
+    render_section_heading("SUMMARY", "Key cohort metrics at a glance.", eyebrow="COHORT HIGHLIGHTS", icon_kind="summary")
     takeaways = [
         (
             "imbalance",
@@ -2497,6 +2834,7 @@ def render_page_eda(df: Optional[pd.DataFrame], data_err: Optional[str]) -> None
         "CORE SIGNALS : Outcome Imbalance & Age Progression",
         "Compare target balance on the left with age-bracket stroke rates on the right.",
         eyebrow="PRIMARY PATTERNS",
+        icon_kind="signals",
     )
     c1, c2 = st.columns([1, 1.3], gap="large")
     cls_counts = dff["stroke_label"].value_counts().reset_index()
@@ -2550,6 +2888,7 @@ def render_page_eda(df: Optional[pd.DataFrame], data_err: Optional[str]) -> None
         "INTERACTIVE DEEP DIVE: Focused Clinical Comparisons",
         "Pick a tab to inspect metabolic distributions, comorbidities, lifestyle groups, or correlations.",
         eyebrow="FOCUSED EXPLORATION",
+        icon_kind="dive",
     )
 
     tab_met, tab_cardio, tab_life, tab_corr = st.tabs(
@@ -2747,6 +3086,7 @@ def render_page_model_insights(
         "How the Model Was Built",
         "Use the arrow buttons or stage pills to jump straight to that stage without long scrolling.",
         eyebrow="VALIDATION WORKFLOW",
+        icon_kind="journey",
     )
 
     stages = CONTENT["p3_stages"]
@@ -2856,6 +3196,7 @@ def render_page_model_insights(
             "Comparing Models & Imbalance Strategies",
             "All three algorithms were evaluated across three imbalance setups using 10-fold stratified CV.",
             eyebrow="MODEL BENCHMARK",
+            icon_kind="benchmark",
         )
         render_html('<span class="split-badge split-cv">Training Split: Stratified 10-Fold Cross-Validation</span>')
 
@@ -2939,6 +3280,7 @@ def render_page_model_insights(
             "THRESHOLD TUNING: Choosing the Screening Cutoff",
             "Adjusting the cutoff trades off catching stroke cases against false alarms.",
             eyebrow="THRESHOLD SELECTION",
+            icon_kind="threshold",
         )
         render_html('<span class="split-badge split-oof">Training Out-of-Fold (OOF) Predictions</span>')
 
@@ -3025,6 +3367,7 @@ def render_page_model_insights(
             "Performance on Unseen Test Patients",
             "Evaluated once on the 20% holdout set after training and threshold selection.",
             eyebrow="INDEPENDENT TEST SET",
+            icon_kind="test",
         )
         render_html('<span class="split-badge split-test">Unseen 20% Holdout Test Set</span>')
 
@@ -3078,6 +3421,7 @@ def render_page_model_insights(
             "How SHAP Explains the Model",
             "Breaking down model scores into clear feature contributions.",
             eyebrow="EXPLAINABLE AI",
+            icon_kind="shap",
         )
 
         if pipe is None:
@@ -3162,7 +3506,7 @@ def render_page_risk_check(
     metadata = artifacts.get("metadata")
     thr_active, _, _, thr_crit = get_threshold_values(metadata)
 
-    render_section_heading(CONTENT["p4_title"], CONTENT["p4_intro"], eyebrow="LIVE SCREENING ESTIMATE")
+    render_section_heading(CONTENT["p4_title"], CONTENT["p4_intro"], eyebrow="LIVE SCREENING ESTIMATE", icon_kind="risk")
 
     if pipe is None:
         st.error(f"Prediction unavailable because the saved model could not be loaded. {pipe_err}")
@@ -3175,20 +3519,32 @@ def render_page_risk_check(
     if "risk_age" not in st.session_state:
         apply_patient_preset("Moderate Risk Profile")
 
-    # Styled Presets: Low = soft red, Moderate = standard red, High = dark red
+    # Three styled preset buttons (Low = light red, Moderate = standard red, High = dark red)
     p1, p2, p3 = st.columns(3, gap="medium")
-    with p1:
-        render_html('<div class="preset-low">')
-        st.button("Low Risk Profile", type="secondary", use_container_width=True, on_click=apply_patient_preset, args=("Low Risk Profile",))
-        render_html("</div>")
-    with p2:
-        render_html('<div class="preset-mod">')
-        st.button("Moderate Risk Profile", type="secondary", use_container_width=True, on_click=apply_patient_preset, args=("Moderate Risk Profile",))
-        render_html("</div>")
-    with p3:
-        render_html('<div class="preset-high">')
-        st.button("High Risk Profile", type="secondary", use_container_width=True, on_click=apply_patient_preset, args=("High Risk Profile",))
-        render_html("</div>")
+    p1.button(
+        "Low Risk Profile",
+        type="secondary",
+        use_container_width=True,
+        on_click=apply_patient_preset,
+        args=("Low Risk Profile",),
+        key="preset_low_btn",
+    )
+    p2.button(
+        "Moderate Risk Profile",
+        type="secondary",
+        use_container_width=True,
+        on_click=apply_patient_preset,
+        args=("Moderate Risk Profile",),
+        key="preset_mod_btn",
+    )
+    p3.button(
+        "High Risk Profile",
+        type="secondary",
+        use_container_width=True,
+        on_click=apply_patient_preset,
+        args=("High Risk Profile",),
+        key="preset_high_btn",
+    )
 
     bmi_unknown = st.checkbox("Not sure about weight or height (auto-estimate BMI via KNN Imputer)", key="risk_bmi_unknown")
 
@@ -3198,16 +3554,16 @@ def render_page_risk_check(
             render_field_icon_label("Age (years)", "age")
             age_val = st.number_input("Age (years)", min_value=1, max_value=100, step=1, format="%d", label_visibility="collapsed", key="risk_age")
 
-            render_field_icon_label("Gender", "default")
+            render_field_icon_label("Gender", "gender")
             gender_val = st.selectbox("Gender", ["Female", "Male"], label_visibility="collapsed", key="risk_gender")
 
-            render_field_icon_label("Ever Married", "default")
+            render_field_icon_label("Ever Married", "ever_married")
             married_val = st.selectbox("Ever Married", ["Yes", "No"], label_visibility="collapsed", key="risk_married")
 
-            render_field_icon_label("Work Type", "default")
+            render_field_icon_label("Work Type", "work_type")
             work_val = st.selectbox("Work Type", WORK_TYPE_OPTIONS, format_func=lambda x: WORK_TYPE_LABELS.get(x, x), label_visibility="collapsed", key="risk_work")
 
-            render_field_icon_label("Residence Type", "default")
+            render_field_icon_label("Residence Type", "residence_type")
             res_val = st.selectbox("Residence Type", ["Urban", "Rural"], label_visibility="collapsed", key="risk_res")
 
         with col_r:
@@ -3216,10 +3572,10 @@ def render_page_risk_check(
 
             w_col, h_col = st.columns(2, gap="small")
             with w_col:
-                render_field_icon_label("Weight (kg)", "bmi")
+                render_field_icon_label("Weight (kg)", "weight")
                 weight_val = st.number_input("Weight (kg)", min_value=15.0, max_value=250.0, step=0.5, label_visibility="collapsed", key="risk_weight_kg", disabled=bmi_unknown)
             with h_col:
-                render_field_icon_label("Height (cm)", "bmi")
+                render_field_icon_label("Height (cm)", "height")
                 height_val = st.number_input("Height (cm)", min_value=80.0, max_value=230.0, step=0.5, label_visibility="collapsed", key="risk_height_cm", disabled=bmi_unknown)
 
             render_field_icon_label("Hypertension", "hypertension")
@@ -3294,23 +3650,30 @@ def render_page_risk_check(
         thr_used = res["threshold"]
         caution_lo = max(0.0, thr_used - 0.12)
 
-        # Tier colors: High = dark red, Moderate = yellow/amber, Low = green
         if res["pred_binary"] == 1:
             risk_tier = "high"
             tier_badge_txt = f"Above screening threshold ({thr_used:.2f})"
-            s_col, b_bg, b_border = "#7F1D1D", "#FEF2F2", "#DC2626"
+            status_label = "High Risk Alert"
+            grad_hdr = "linear-gradient(130deg, #6E0A0A 0%, #991B1B 60%, #B91C1C 100%)"
+            s_col, b_soft, b_border = "#881313", "#FEF2F2", "#DC2626"
         elif prob >= caution_lo:
             risk_tier = "moderate"
-            tier_badge_txt = f"Moderate caution (cutoff {thr_used:.2f})"
-            s_col, b_bg, b_border = "#92400E", "#FFFBEB", "#F59E0B"
+            tier_badge_txt = f"Near screening threshold ({thr_used:.2f})"
+            status_label = "Moderate Caution"
+            grad_hdr = "linear-gradient(130deg, #92400E 0%, #D97706 62%, #F59E0B 100%)"
+            s_col, b_soft, b_border = "#92400E", "#FFFBEB", "#F59E0B"
         else:
             risk_tier = "low"
             tier_badge_txt = f"Below screening threshold ({thr_used:.2f})"
-            s_col, b_bg, b_border = "#065F46", "#ECFDF5", "#108981"
+            status_label = "Low Risk Range"
+            grad_hdr = "linear-gradient(130deg, #065F46 0%, #059669 62%, #10B981 100%)"
+            s_col, b_soft, b_border = "#065F46", "#ECFDF5", "#108981"
 
         ldf = res["local_shap_df"]
         top_3_items: List[Tuple[str, str]] = []
+        other_names: List[str] = []
         other_pct: Optional[float] = None
+
         if ldf is not None and not ldf.empty:
             ldf_sorted = ldf.copy()
             ldf_sorted["Abs"] = ldf_sorted["SHAP"].abs()
@@ -3318,55 +3681,81 @@ def render_page_risk_check(
             for _, r_sh in ldf_sorted.head(3).iterrows():
                 v_code, disp_txt = format_driver_display(str(r_sh["Feature"]), float(r_sh["SHAP"]), res["x_in"])
                 top_3_items.append((v_code, disp_txt))
+
+            for _, r_rem in ldf_sorted.iloc[3:6].iterrows():
+                rem_name = prettify_feature_name(map_feature_to_variable(str(r_rem["Feature"])))
+                if rem_name not in other_names:
+                    other_names.append(rem_name)
+
             tot_abs = float(ldf_sorted["Abs"].sum())
             top3_abs = float(ldf_sorted.head(3)["Abs"].sum())
             if tot_abs > 0:
                 other_pct = max(0.0, (tot_abs - top3_abs) / tot_abs * 100.0)
 
-        # Build Result Card HTML
         if top_3_items:
             tiles_html = "".join(
-                f'<div class="top-driver-tile">'
-                f'<div style="flex-shrink:0;">{get_factor_icon_svg(vc, size=24)}</div>'
-                f'<div style="font-size:0.88rem;font-weight:700;color:{TEXT_PRIMARY};">{html_lib.escape(dtxt)}</div>'
+                f'<div class="top-driver-tile" style="border:1.5px solid {b_border}55;background:{b_soft};">'
+                f'<div class="top-driver-icon-badge" style="background:#FFFFFF;border:1.5px solid {b_border}55;">'
+                f'{get_factor_icon_svg(vc, size=34, stroke_color=s_col)}'
                 f'</div>'
-                for vc, dtxt in top_3_items
+                f'<div>'
+                f'<div class="top-driver-title">{html_lib.escape(dtxt)}</div>'
+                f'<div class="top-driver-sub">Top #{i_rank} SHAP factor</div>'
+                f'</div>'
+                f'</div>'
+                for i_rank, (vc, dtxt) in enumerate(top_3_items, start=1)
             )
-            tiles_grid = f'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0.65rem;margin-top:0.55rem;">{tiles_html}</div>'
+            drivers_block = (
+                f'<div class="health-drivers-heading" style="color:{s_col};">Top 3 SHAP Drivers for This Patient</div>'
+                f'<div class="health-drivers-grid">{tiles_html}</div>'
+            )
         else:
-            tiles_grid = ""
+            drivers_block = ""
 
-        other_note = (
-            f"Other factors account for only {other_pct:.1f}% of total impact."
-            if other_pct is not None
-            else "Other factors contribute smaller remaining shifts."
-        )
+        if other_pct is not None:
+            names_part = f" such as {', '.join(other_names[:3])}" if other_names else ""
+            other_note = f"Note: other factors{names_part} account for only {other_pct:.1f}% of total impact."
+        else:
+            other_note = "Note: remaining factors contribute smaller individual shifts."
+
         bmi_info = "KNN-imputed" if res["bmi_unknown"] else f"{res['computed_bmi']:.1f} kg/m^2"
+        ring_svg = get_radial_gauge_svg(prob, thr_used, b_border, size=108)
+        brain_svg = get_mood_brain_svg(risk_tier, size=76)
 
         render_html(
-            f'<div class="patient-result-card" style="background:{b_bg};border:2px solid {b_border};border-left:8px solid {s_col};">'
-            f'<div style="display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;">'
+            f'<div class="health-result-shell" style="border:2px solid {b_border};">'
+            f'<div class="health-result-header" style="background:{grad_hdr};">'
+            f'<div style="flex:1 1 320px;">'
+            f'<div class="health-status-pill">Your Status &bull; {html_lib.escape(status_label)}</div>'
+            f'<div class="health-score-line">Risk score {wrap_countup_numbers(f"{prob:.2f}")}</div>'
+            f'<div class="health-sub-line">{html_lib.escape(tier_badge_txt)} &bull; BMI used: {html_lib.escape(bmi_info)}</div>'
+            f'</div>'
+            f'<div class="health-visual-pair">'
+            f'{ring_svg}'
+            f'<div style="background:rgba(255,255,255,0.94);border-radius:18px;padding:6px;box-shadow:0 6px 18px rgba(0,0,0,0.18);">{brain_svg}</div>'
+            f'</div>'
+            f'</div>'
+            f'<div class="health-card-body">'
+            f'{drivers_block}'
+            f'<div class="health-other-note">{html_lib.escape(other_note)}</div>'
+            f'<div class="health-card-warning">'
+            f'<div style="flex-shrink:0;">{get_warning_sign_svg(52)}</div>'
             f'<div>'
-            f'<div style="font-size:0.75rem;font-weight:800;text-transform:uppercase;letter-spacing:0.6px;color:{s_col};">{html_lib.escape(tier_badge_txt)}</div>'
-            f'<div style="font-family:Inter,sans-serif;font-size:1.75rem;font-weight:800;color:{s_col};margin-top:0.1rem;">'
-            f'Risk score {wrap_countup_numbers(f"{prob:.2f}")} <span style="font-size:1rem;font-weight:600;">({wrap_countup_numbers(f"{prob*100:.1f}%")})</span></div>'
-            f'<div style="font-size:0.84rem;color:{TEXT_SECONDARY};margin-top:0.15rem;">BMI used: {html_lib.escape(bmi_info)}</div>'
+            f'<div style="font-family:Plus Jakarta Sans,sans-serif;font-size:1.05rem;font-weight:800;letter-spacing:0.4px;text-transform:uppercase;color:#7E0D0D;margin-bottom:0.2rem;">Screening Tool, Not a Medical Diagnosis</div>'
+            f'<div style="font-size:0.9rem;line-height:1.55;font-weight:600;">{html_lib.escape(CONTENT["p4_medical_alert"])}</div>'
             f'</div>'
-            f'<div style="flex-shrink:0;">{get_mood_brain_svg(risk_tier, size=62)}</div>'
             f'</div>'
-            f'{tiles_grid}'
-            f'<div style="font-size:0.84rem;font-style:italic;color:{TEXT_SECONDARY};margin-top:0.65rem;">{html_lib.escape(other_note)}</div>'
+            f'</div>'
             f'</div>'
         )
 
-        # Download Result Card as PNG button
         png_bytes = generate_result_card_png(
             prob=prob,
             thr_used=thr_used,
             risk_tier=risk_tier,
             tier_label=tier_badge_txt,
-            top_3_labels=[d for _, d in top_3_items] if top_3_items else ["Age", "Glucose", "Hypertension"],
-            other_share_pct=other_pct,
+            top_3_items=top_3_items if top_3_items else [("age", "Age"), ("avg_glucose_level", "Glucose"), ("hypertension", "Hypertension")],
+            other_note_text=other_note,
             warning_text=CONTENT["p4_medical_alert"],
         )
         st.download_button(
@@ -3378,67 +3767,38 @@ def render_page_risk_check(
             use_container_width=True,
         )
 
-        st.markdown("<div style='height:0.65rem;'></div>", unsafe_allow_html=True)
-
-        rl, rr = st.columns([1, 1.3], gap="large")
-        fig_g = go.Figure(
-            go.Indicator(
-                mode="gauge+number",
-                value=prob * 100.0,
-                number={"suffix": "%", "valueformat": ".1f", "font": {"size": 40, "color": b_border, "family": "Inter"}},
-                title={"text": f"<b>Estimated Probability</b><br><span style='font-size:12px;color:{TEXT_SECONDARY}'>{res['thr_note']}</span>"},
-                gauge={
-                    "axis": {"range": [0, 100], "ticksuffix": "%"},
-                    "bar": {"color": b_border},
-                    "bgcolor": "#FFFFFF",
-                    "borderwidth": 1,
-                    "bordercolor": BORDER_SOFT,
-                    "steps": [
-                        {"range": [0, caution_lo * 100], "color": "#ECFDF5"},
-                        {"range": [caution_lo * 100, thr_used * 100], "color": "#FFFBEB"},
-                        {"range": [thr_used * 100, 100], "color": "#FEF2F2"},
-                    ],
-                    "threshold": {"line": {"color": TEXT_PRIMARY, "width": 3}, "thickness": 0.8, "value": thr_used * 100.0},
-                },
-            )
-        )
-        render_chart_card(fig_g, target=rl, height=325, show_legend=False)
-
         if ldf is not None:
-            ldf_bar = ldf.copy()
-            ldf_bar["Abs"] = ldf_bar["SHAP"].abs()
-            top_l = ldf_bar.sort_values("Abs", ascending=False).head(7).sort_values("SHAP")
-            top_l["Direction"] = np.where(top_l["SHAP"] >= 0, "Higher Risk", "Lower Risk")
-            fig_wf = px.bar(
-                top_l,
-                x="SHAP",
-                y="Label",
-                orientation="h",
-                color="Direction",
-                color_discrete_map={"Higher Risk": HIGH_RISK, "Lower Risk": LOW_RISK},
-                text=top_l["SHAP"].map(lambda v: f"{v:+.2f}"),
-                title=f"Top Individual Drivers (SHAP, {res['shap_unit']})",
-                labels={"SHAP": f"Contribution ({res['shap_unit']})", "Label": "", "Direction": ""},
-            )
-            fig_wf.update_traces(textposition="outside")
-            fig_wf.add_vline(x=0, line_color=TEXT_SECONDARY, line_width=1.1)
-            mabs = max(float(top_l["Abs"].max()), 0.2)
-            fig_wf.update_xaxes(range=[-mabs * 1.3, mabs * 1.3])
-            render_chart_card(fig_wf, target=rr, height=325)
-        else:
-            with rr:
-                st.info(res["shap_err"] or "SHAP breakdown unavailable.")
-
-    # Prominent Medical Warning with Large Warning Sign SVG
-    render_html(
-        f'<div class="medical-warning-box">'
-        f'<div style="flex-shrink:0;">{get_warning_sign_svg(44)}</div>'
-        f'<div>'
-        f'<div style="font-family:Plus Jakarta Sans,sans-serif;font-size:1.05rem;font-weight:800;letter-spacing:0.4px;text-transform:uppercase;color:#7E0D0D;margin-bottom:0.22rem;">Screening Tool, Not a Medical Diagnosis</div>'
-        f'<div style="font-size:0.9rem;line-height:1.58;font-weight:600;">{html_lib.escape(CONTENT["p4_medical_alert"])}</div>'
-        f'</div>'
-        f'</div>'
-    )
+            with st.expander("View Full Individual SHAP Breakdown Chart (Top 7 Factors)", expanded=False):
+                ldf_bar = ldf.copy()
+                ldf_bar["Abs"] = ldf_bar["SHAP"].abs()
+                top_l = ldf_bar.sort_values("Abs", ascending=False).head(7).sort_values("SHAP")
+                top_l["Direction"] = np.where(top_l["SHAP"] >= 0, "Higher Risk", "Lower Risk")
+                fig_wf = px.bar(
+                    top_l,
+                    x="SHAP",
+                    y="Label",
+                    orientation="h",
+                    color="Direction",
+                    color_discrete_map={"Higher Risk": HIGH_RISK, "Lower Risk": LOW_RISK},
+                    text=top_l["SHAP"].map(lambda v: f"{v:+.2f}"),
+                    title=f"Top Individual Drivers (SHAP, {res['shap_unit']})",
+                    labels={"SHAP": f"Contribution ({res['shap_unit']})", "Label": "", "Direction": ""},
+                )
+                fig_wf.update_traces(textposition="outside")
+                fig_wf.add_vline(x=0, line_color=TEXT_SECONDARY, line_width=1.1)
+                mabs = max(float(top_l["Abs"].max()), 0.2)
+                fig_wf.update_xaxes(range=[-mabs * 1.3, mabs * 1.3])
+                render_chart_card(fig_wf, target=st, height=330)
+    else:
+        render_html(
+            f'<div class="medical-warning-box">'
+            f'<div style="flex-shrink:0;">{get_warning_sign_svg(50)}</div>'
+            f'<div>'
+            f'<div style="font-family:Plus Jakarta Sans,sans-serif;font-size:1.05rem;font-weight:800;letter-spacing:0.4px;text-transform:uppercase;color:#7E0D0D;margin-bottom:0.2rem;">Screening Tool, Not a Medical Diagnosis</div>'
+            f'<div style="font-size:0.9rem;line-height:1.58;font-weight:600;">{html_lib.escape(CONTENT["p4_medical_alert"])}</div>'
+            f'</div>'
+            f'</div>'
+        )
 
     render_html("</div>")
 
